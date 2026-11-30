@@ -171,13 +171,113 @@
       margin-top: 10px;
     }
     #result-actions .primary { margin-top: 4px; }
+    #btn-templates {
+      width: 100%;
+      margin-top: 8px;
+      margin-bottom: 0;
+    }
+    #btn-start { margin-top: 10px; }
+    #tpl-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: var(--bg);
+      color: var(--text);
+      overflow: auto;
+      padding: calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    }
+    #tpl-overlay.open { display: flex; flex-direction: column; }
+    .tpl-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex: 0 0 auto;
+    }
+    .tpl-bar h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      flex: 1;
+    }
+    .tpl-icon {
+      border: 0;
+      background: #2a2a30;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    #tpl-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .tpl-card {
+      background: var(--card);
+      border: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      padding: 0;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .tpl-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      background: #2a2a30;
+    }
+    .tpl-card span {
+      display: block;
+      padding: 8px 10px 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    #tpl-grid-view { flex: 1; }
+    #tpl-detail { display: none; flex-direction: column; flex: 1; }
+    #tpl-overlay[data-view="detail"] #tpl-grid-view { display: none; }
+    #tpl-overlay[data-view="detail"] #tpl-detail { display: flex; }
+    #tpl-detail-img {
+      width: 100%;
+      border-radius: 16px;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      background: #2a2a30;
+    }
+    #tpl-detail-steps {
+      margin: 14px 0 0;
+      padding-left: 22px;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+    #tpl-detail-steps li { margin: 6px 0; }
+    #tpl-detail-tips {
+      margin: 12px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    #tpl-use { margin-top: 16px; }
+    #tpl-error {
+      color: #ffe8e0;
+      font-size: 14px;
+      padding: 12px 0;
+    }
   </style>
 </head>
 <body>
   <div id="app" data-state="idle" data-light="off">
     <header class="chrome">
       <h1>拍照不求人</h1>
-      <p class="hint">选好补光，点开始，3秒后自动拍照</p>
+      <p class="hint" id="hint">选好补光，点开始，3秒后自动拍照</p>
     </header>
 
     <div id="stage">
@@ -199,12 +299,33 @@
         <label for="brightness">亮度 <span id="brightness-val">100%</span></label>
         <input type="range" id="brightness" min="30" max="100" value="100">
       </div>
+      <button type="button" id="btn-templates" class="secondary">模板</button>
       <button type="button" id="btn-start" class="primary" disabled>开始</button>
     </div>
 
     <div id="result-actions">
       <a id="btn-save" class="primary" download="拍照不求人.jpg">保存</a>
       <button type="button" id="btn-retry" class="secondary">再拍</button>
+    </div>
+  </div>
+  <div id="tpl-overlay" data-view="grid">
+    <div id="tpl-grid-view">
+      <div class="tpl-bar">
+        <button type="button" class="tpl-icon" id="tpl-close">关闭</button>
+        <h2>拍照模板</h2>
+      </div>
+      <div id="tpl-grid"></div>
+      <p id="tpl-error" hidden></p>
+    </div>
+    <div id="tpl-detail">
+      <div class="tpl-bar">
+        <button type="button" class="tpl-icon" id="tpl-back">返回</button>
+        <h2 id="tpl-detail-title">模板</h2>
+      </div>
+      <img id="tpl-detail-img" alt="">
+      <ol id="tpl-detail-steps"></ol>
+      <p id="tpl-detail-tips"></p>
+      <button type="button" id="tpl-use" class="primary">用这个模板拍</button>
     </div>
   </div>
   <canvas id="capture" hidden></canvas>
@@ -230,6 +351,24 @@
     let colorMode = "cold";
     let wakeLock = null;
     let objectUrl = null;
+    let delaySeconds = 3;
+    let fillEnabled = true;
+    let templateList = [];
+    let activeTemplate = null;
+    let selectedTemplate = null;
+
+    const hintEl = document.getElementById("hint");
+    const btnTemplates = document.getElementById("btn-templates");
+    const tplOverlay = document.getElementById("tpl-overlay");
+    const tplGrid = document.getElementById("tpl-grid");
+    const tplError = document.getElementById("tpl-error");
+    const tplDetailTitle = document.getElementById("tpl-detail-title");
+    const tplDetailImg = document.getElementById("tpl-detail-img");
+    const tplDetailSteps = document.getElementById("tpl-detail-steps");
+    const tplDetailTips = document.getElementById("tpl-detail-tips");
+    const btnTplClose = document.getElementById("tpl-close");
+    const btnTplBack = document.getElementById("tpl-back");
+    const btnTplUse = document.getElementById("tpl-use");
 
     function showError(message) {
       errorEl.hidden = false;
@@ -374,11 +513,12 @@
     async function startShoot() {
       if (app.getAttribute("data-state") !== "idle") return;
       btnStart.disabled = true;
-      setLight(true);
+      setLight(fillEnabled);
       app.setAttribute("data-state", "countdown");
       requestWakeLock();
       try {
-        for (let i = 3; i >= 1; i--) {
+        const total = Math.max(1, Number(delaySeconds) || 3);
+        for (let i = total; i >= 1; i--) {
           countdownEl.textContent = String(i);
           await wait(1000);
         }
@@ -403,6 +543,83 @@
       setLight(false);
     }
 
+    function closeTemplates() {
+      tplOverlay.classList.remove("open");
+      tplOverlay.setAttribute("data-view", "grid");
+    }
+
+    function openTemplates() {
+      if (app.getAttribute("data-state") !== "idle") return;
+      tplOverlay.setAttribute("data-view", "grid");
+      tplOverlay.classList.add("open");
+    }
+
+    function showTemplateDetail(tpl) {
+      selectedTemplate = tpl;
+      tplDetailTitle.textContent = tpl.name || "模板";
+      tplDetailImg.src = tpl.image || "";
+      tplDetailImg.alt = tpl.name || "模板示意图";
+      tplDetailSteps.replaceChildren();
+      (tpl.steps || []).forEach(function (step) {
+        const li = document.createElement("li");
+        li.textContent = step;
+        tplDetailSteps.appendChild(li);
+      });
+      tplDetailTips.textContent = tpl.tips || "";
+      tplOverlay.setAttribute("data-view", "detail");
+    }
+
+    function applyTemplate(tpl) {
+      if (!tpl) return;
+      const settings = tpl.settings || {};
+      const light = settings.light || {};
+      const color = light.color || "无";
+      if (color === "暖黄") setColor("warm");
+      else if (color === "冷白") setColor("cold");
+      fillEnabled = color !== "无";
+      if (fillEnabled && typeof light.brightness === "number") {
+        const value = Math.max(30, Math.min(100, light.brightness));
+        brightness.value = String(value);
+        brightnessVal.textContent = value + "%";
+      }
+      delaySeconds = Math.max(1, Number(settings.delay) || 3);
+      activeTemplate = tpl;
+      hintEl.textContent = "已选用「" + tpl.name + "」，" + delaySeconds + "秒后自动拍照";
+      closeTemplates();
+    }
+
+    function renderTemplates() {
+      tplGrid.replaceChildren();
+      templateList.forEach(function (tpl) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tpl-card";
+        btn.setAttribute("data-id", tpl.id || "");
+        const img = document.createElement("img");
+        img.src = tpl.image || "";
+        img.alt = tpl.name || "";
+        const name = document.createElement("span");
+        name.textContent = tpl.name || "未命名模板";
+        btn.appendChild(img);
+        btn.appendChild(name);
+        btn.addEventListener("click", function () { showTemplateDetail(tpl); });
+        tplGrid.appendChild(btn);
+      });
+    }
+
+    async function loadTemplates() {
+      try {
+        const res = await fetch("templates/templates.json", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        templateList = Array.isArray(data) ? data : (data.templates || []);
+        renderTemplates();
+      } catch (err) {
+        tplError.hidden = false;
+        tplError.textContent = "模板暂时加载不出来，请检查网络后再试。";
+      }
+    }
+
     btnCold.addEventListener("click", function () { setColor("cold"); });
     btnWarm.addEventListener("click", function () { setColor("warm"); });
     brightness.addEventListener("input", function () {
@@ -410,7 +627,14 @@
     });
     btnStart.addEventListener("click", startShoot);
     btnRetry.addEventListener("click", retake);
+    btnTemplates.addEventListener("click", openTemplates);
+    btnTplClose.addEventListener("click", closeTemplates);
+    btnTplBack.addEventListener("click", function () {
+      tplOverlay.setAttribute("data-view", "grid");
+    });
+    btnTplUse.addEventListener("click", function () { applyTemplate(selectedTemplate); });
 
+    loadTemplates();
     startCamera();
   </script>
 </body>
