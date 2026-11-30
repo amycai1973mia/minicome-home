@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff7ef">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%8F%B0%3C/text%3E%3C/svg%3E">
+<title>先办 · 伴侣提醒（零版本）</title>
+<style>
+  :root { --bg:#fff7ef; --card:#ffffff; --text:#2b2320; --muted:#8a7d74; --accent:#e8664a; --accent2:#3b8f7a; --line:#eadfd5; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; width:100%; min-height:100%; min-height:100dvh; background:var(--bg); color:var(--text);
+    font-family:"PingFang SC","Hiragino Sans GB","Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;
+    font-size:18px; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  body { display:flex; flex-direction:column; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { padding:16px 16px 8px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  header h1 { margin:0; font-size:28px; letter-spacing:2px; }
+  header .tag { font-size:13px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:4px 10px; }
+  main { flex:1; width:100%; padding:8px 16px 24px; display:flex; flex-direction:column; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+  .card h2 { margin:0; font-size:20px; }
+  p { margin:0; line-height:1.55; }
+  .muted { color:var(--muted); font-size:15px; }
+  label { font-size:15px; color:var(--muted); }
+  input { width:100%; min-height:52px; font-size:20px; padding:10px 14px; border-radius:14px; border:1.5px solid var(--line); background:#fffdfb; color:var(--text); font-family:inherit; }
+  input:focus { outline:none; border-color:var(--accent); }
+  input.code::placeholder { color:#dcd0c6; letter-spacing:8px; }
+  input.code { text-transform:uppercase; letter-spacing:8px; text-align:center; font-size:28px; font-weight:700; }
+  button { width:100%; min-height:52px; font-size:19px; font-weight:600; border-radius:14px; border:none; background:var(--accent); color:#fff; font-family:inherit; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); border:1.5px solid var(--accent); }
+  button.ghost { background:transparent; color:var(--muted); border:1px solid var(--line); font-weight:500; }
+  button:disabled { opacity:.5; }
+  .row { display:flex; gap:10px; }
+  .row > * { flex:1; }
+  .row .time { flex:0 0 38%; }
+  .bigcode { font-size:44px; font-weight:800; letter-spacing:10px; text-align:center; padding:12px 0; color:var(--accent); user-select:all; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { width:auto; min-height:44px; padding:0 16px; font-size:17px; font-weight:500; background:#fff2ea; color:var(--text); border:1px solid var(--line); border-radius:999px; }
+  .status { font-size:15px; color:var(--accent2); }
+  .err { color:#c0392b; font-size:15px; min-height:1em; }
+  ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+  li { border-radius:14px; padding:12px 14px; border:1px solid var(--line); background:#fffdfb; }
+  li.in { border-left:6px solid var(--accent); }
+  li.out { border-left:6px solid var(--accent2); }
+  li .who { font-size:14px; color:var(--muted); display:flex; justify-content:space-between; gap:8px; }
+  li .what { font-size:21px; margin-top:4px; word-break:break-word; }
+  li .what b { color:var(--accent); margin-right:6px; }
+  li.out .what b { color:var(--accent2); }
+  .tabs { display:flex; gap:8px; }
+  .tabs button { min-height:44px; font-size:16px; background:#fff; color:var(--muted); border:1px solid var(--line); }
+  .tabs button.on { background:var(--text); color:#fff; border-color:var(--text); }
+  #toast { position:fixed; left:12px; right:12px; top:calc(12px + env(safe-area-inset-top)); background:var(--accent); color:#fff; padding:16px; border-radius:16px; font-size:19px; box-shadow:0 8px 24px rgba(0,0,0,.18); transform:translateY(-150%); transition:transform .25s; z-index:9; }
+  #toast.show { transform:translateY(0); }
+  .hidden { display:none !important; }
+  @media (min-width: 900px) { main { padding-left:10vw; padding-right:10vw; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>先办</h1>
+  <span class="tag">零版本 · 试用</span>
+</header>
+<main>
+  <div id="loading" class="card"><p>正在连接…</p></div>
+
+  <!-- 未配对 -->
+  <section id="setup" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <h2>我的称呼</h2>
+      <input id="myName" maxlength="20" placeholder="比如：Amy、老公" autocomplete="off">
+    </div>
+    <div class="card">
+      <h2>第一步：一个人先创建</h2>
+      <p class="muted">点下面按钮会生成一个 6 位连接码，告诉对方。</p>
+      <button id="btnCreate">创建配对，生成连接码</button>
+    </div>
+    <div class="card">
+      <h2>或者：输入对方的连接码</h2>
+      <input id="joinCode" class="code" maxlength="6" placeholder="ABC234" autocomplete="off" autocapitalize="characters" inputmode="text">
+      <button id="btnJoin" class="secondary">加入配对</button>
+      <div id="setupErr" class="err"></div>
+    </div>
+  </section>
+
+  <!-- 等待对方 -->
+  <section id="waiting" class="hidden card">
+    <h2>把这个连接码告诉对方</h2>
+    <div id="myCode" class="bigcode">------</div>
+    <p class="muted">对方打开同一个网址，在「输入对方的连接码」里填上它。对方加入后，这里会自动跳转。</p>
+    <button id="btnCopy" class="secondary">复制连接码</button>
+    <button id="btnCancel" class="ghost">取消，重新开始</button>
+  </section>
+
+  <!-- 已配对 -->
+  <section id="paired" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <p class="status" id="pairInfo">已配对</p>
+      <h2>给对方发提醒</h2>
+      <div class="row">
+        <input id="remTime" class="time" type="time" aria-label="时间（可不填）">
+        <input id="remText" maxlength="200" placeholder="吃药" autocomplete="off">
+      </div>
+      <div class="chips">
+        <button class="chip" data-t="吃药">吃药</button>
+        <button class="chip" data-t="起床">起床</button>
+        <button class="chip" data-t="运动">运动</button>
+        <button class="chip" data-t="喝水">喝水</button>
+        <button class="chip" data-t="早点睡">早点睡</button>
+      </div>
+      <button id="btnSend">发送提醒</button>
+      <div id="sendErr" class="err"></div>
+      <button id="btnNotify" class="ghost">🔔 开启通知</button>
+    </div>
+    <div class="card">
+      <div class="tabs">
+        <button data-f="all" class="on">全部</button>
+        <button data-f="in">收到的</button>
+        <button data-f="out">我发的</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="empty" class="muted">还没有提醒。</p>
+    </div>
+    <button id="btnUnpair" class="ghost">在这台手机上退出配对</button>
+  </section>
+  <p class="muted" style="text-align:center"><a href="/" style="color:var(--muted)">minicome 首页</a> · 零版本只做：配对 + 互发提醒</p>
+</main>
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, updateDoc, getDoc, onSnapshot, collection, addDoc, query, orderBy, limit, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDOzWxdnTocISVhRQemtbUUsgutcjK9yns",
+  authDomain: "xianban-app-amy.firebaseapp.com",
+  projectId: "xianban-app-amy",
+  storageBucket: "xianban-app-amy.firebasestorage.app",
+  messagingSenderId: "729324415830",
+  appId: "1:729324415830:web:dbee4a558ff6b2e5e0c4f7"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = (id) => document.getElementById(id);
+const LS = { code: "xb_code", name: "xb_name" };
+let uid = null, code = null, pair = null, unsubPair = null, unsubRem = null, filter = "all", items = [], firstLoad = true;
+
+function show(id) {
+  for (const s of ["loading", "setup", "waiting", "paired"]) $(s).classList.toggle("hidden", s !== id);
+}
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 4000);
+}
+function myName() { return ($("myName").value.trim() || "我").slice(0, 20); }
+function newCode() {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const r = crypto.getRandomValues(new Uint8Array(6));
+  return Array.from(r, (n) => abc[n % abc.length]).join("");
+}
+function stopAll() { unsubPair && unsubPair(); unsubRem && unsubRem(); unsubPair = unsubRem = null; }
+function reset(msg) {
+  stopAll(); localStorage.removeItem(LS.code); code = null; pair = null; items = []; firstLoad = true;
+  show("setup"); $("setupErr").textContent = msg || "";
+}
+
+$("myName").value = localStorage.getItem(LS.name) || "";
+$("myName").addEventListener("change", () => localStorage.setItem(LS.name, $("myName").value.trim()));
+
+// ---------- 配对 ----------
+$("btnCreate").onclick = async () => {
+  $("btnCreate").disabled = true; localStorage.setItem(LS.name, myName());
+  for (let i = 0; i < 5; i++) {
+    const c = newCode();
+    try {
+      await setDoc(doc(db, "pairs", c), { a: uid, b: null, nameA: myName(), createdAt: serverTimestamp() });
+      code = c; localStorage.setItem(LS.code, c); watchPair(); break;
+    } catch (e) { console.warn("create", e); }
+  }
+  $("btnCreate").disabled = false;
+  if (!code) $("setupErr").textContent = "创建失败，请检查网络后再试。";
+};
+
+$("btnJoin").onclick = async () => {
+  const c = $("joinCode").value.trim().toUpperCase();
+  if (!/^[A-Z2-9]{6}$/.test(c)) { $("setupErr").textContent = "连接码是 6 位字母或数字。"; return; }
+  $("btnJoin").disabled = true; localStorage.setItem(LS.name, myName());
+  try {
+    await updateDoc(doc(db, "pairs", c), { b: uid, nameB: myName(), pairedAt: serverTimestamp() });
+    code = c; localStorage.setItem(LS.code, c); watchPair();
+  } catch (e) {
+    console.warn("join", e);
+    $("setupErr").textContent = "加入失败：连接码不对，或者这个码已经被别人用过了。";
+  }
+  $("btnJoin").disabled = false;
+};
+
+$("btnCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText(code); toast("已复制连接码 " + code); } catch { toast("连接码：" + code); }
+};
+$("btnCancel").onclick = () => reset();
+$("btnUnpair").onclick = () => {
+  if (confirm("在这台手机上退出配对？退出后要重新生成连接码配对。")) reset("已退出配对。");
+};
+
+function watchPair() {
+  stopAll();
+  unsubPair = onSnapshot(doc(db, "pairs", code), (snap) => {
+    if (!snap.exists()) { reset("配对不存在了，请重新配对。"); return; }
+    pair = snap.data();
+    if (!pair.b) { $("myCode").textContent = code; show("waiting"); return; }
+    const partner = uid === pair.a ? (pair.nameB || "对方") : (pair.nameA || "对方");
+    $("pairInfo").textContent = `✅ 已和「${partner}」配对 · 连接码 ${code}`;
+    show("paired");
+    if (!unsubRem) watchReminders();
+  }, (err) => { console.warn("pair", err); reset("这台手机已不在这对配对里（可能清除了浏览器数据），请重新配对。"); });
+}
+
+// ---------- 提醒 ----------
+function watchReminders() {
+  const q = query(collection(db, "pairs", code, "reminders"), orderBy("createdAt", "desc"), limit(100));
+  unsubRem = onSnapshot(q, (snap) => {
+    if (!firstLoad) {
+      for (const ch of snap.docChanges()) {
+        const d = ch.doc.data();
+        if (ch.type === "added" && d.from !== uid && !ch.doc.metadata.hasPendingWrites) notifyIncoming(d);
+      }
+    }
+    firstLoad = false;
+    items = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+    render();
+  }, (err) => { console.warn("rem", err); $("sendErr").textContent = "读取提醒失败：" + err.code; });
+}
+
+function partnerName() { return pair ? (uid === pair.a ? (pair.nameB || "对方") : (pair.nameA || "对方")) : "对方"; }
+function fmt(ts) {
+  if (!ts || !ts.toDate) return "";
+  const d = ts.toDate(); const p = (n) => String(n).padStart(2, "0");
+  return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function render() {
+  const rows = items.filter((r) => filter === "all" || (filter === "in" ? r.from !== uid : r.from === uid));
+  $("list").innerHTML = rows.map((r) => {
+    const mine = r.from === uid;
+    return `<li class="${mine ? "out" : "in"}" data-id="${esc(r.id)}"><div class="who"><span>${mine ? "我发给" + esc(partnerName()) : "收到 · 来自" + esc(partnerName())}</span><span>${fmt(r.createdAt)}</span></div>` +
+      `<div class="what">${r.time ? `<b>${esc(r.time)}</b>` : ""}${esc(r.text)}</div></li>`;
+  }).join("");
+  $("empty").classList.toggle("hidden", rows.length > 0);
+}
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  filter = b.dataset.f; document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b)); render();
+});
+document.querySelectorAll(".chip").forEach((b) => b.onclick = () => { $("remText").value = b.dataset.t; $("remText").focus(); });
+
+$("btnSend").onclick = async () => {
+  const text = $("remText").value.trim(); const time = $("remTime").value || "";
+  if (!text) { $("sendErr").textContent = "先写提醒内容，比如「吃药」。"; return; }
+  $("sendErr").textContent = ""; $("btnSend").disabled = true;
+  try {
+    await addDoc(collection(db, "pairs", code, "reminders"), { from: uid, text: text.slice(0, 200), time, createdAt: serverTimestamp() });
+    $("remText").value = ""; $("remTime").value = ""; toast("已发送给" + partnerName());
+  } catch (e) { console.warn("send", e); $("sendErr").textContent = "发送失败：" + (e.code || e.message); }
+  $("btnSend").disabled = false;
+};
+$("remText").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btnSend").click(); });
+
+// ---------- 通知 ----------
+let swReg = null;
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then((r) => swReg = r).catch(() => {});
+function updateNotifyBtn() {
+  const b = $("btnNotify");
+  if (!("Notification" in window)) { b.textContent = "这个浏览器不支持通知"; b.disabled = true; return; }
+  if (Notification.permission === "granted") { b.textContent = "🔔 通知已开启（页面开着时有效）"; b.disabled = true; }
+  else if (Notification.permission === "denied") { b.textContent = "通知被拦截了，请在浏览器设置里允许"; b.disabled = true; }
+}
+$("btnNotify").onclick = async () => { try { await Notification.requestPermission(); } catch {} updateNotifyBtn(); };
+updateNotifyBtn();
+async function notifyIncoming(d) {
+  const msg = (d.time ? d.time + " " : "") + d.text;
+  toast(`🔔 ${partnerName()}提醒你：${msg}`);
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  if ("Notification" in window && Notification.permission === "granted") {
+    const opts = { body: msg, tag: "xianban-" + Date.now(), icon: undefined };
+    try {
+      const reg = swReg || (await navigator.serviceWorker?.getRegistration());
+      if (reg) await reg.showNotification(`先办 · ${partnerName()}提醒你`, opts);
+      else new Notification(`先办 · ${partnerName()}提醒你`, opts);
+    } catch (e) { console.warn("notify", e); }
+  }
+}
+
+// ---------- 启动 ----------
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { try { await signInAnonymously(auth); } catch (e) { $("loading").innerHTML = "<p>连接失败，请刷新重试。</p>"; } return; }
+  if (uid === user.uid) return;
+  uid = user.uid;
+  const saved = localStorage.getItem(LS.code);
+  if (saved) { code = saved; watchPair(); } else show("setup");
+});
+window.__xb = { get uid() { return uid; }, get code() { return code; } };
+</script>
+</body>
+</html>
