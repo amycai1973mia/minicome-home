@@ -24,7 +24,9 @@
           "brightness": 0
         },
         "delay": 3,
-        "burst": 1
+        "burst": 1,
+        "camera": "rear",
+        "zoomValue": 2
       },
       "steps": [
         "把人物安排在阴影边缘，让侧逆光勾出轮廓。",
@@ -56,7 +58,9 @@
           "brightness": 0
         },
         "delay": 3,
-        "burst": 1
+        "burst": 1,
+        "camera": "rear",
+        "zoomValue": 1
       },
       "steps": [
         "打开网格，用地平线或山脊线对上三分之一的横线。",
@@ -88,7 +92,9 @@
           "brightness": 0
         },
         "delay": 6,
-        "burst": 1
+        "burst": 1,
+        "camera": "rear",
+        "zoomValue": 1
       },
       "steps": [
         "把手机架在小三脚架上，或稳稳搁在平坦的石头上。",
@@ -120,7 +126,9 @@
           "brightness": 70
         },
         "delay": 3,
-        "burst": 1
+        "burst": 1,
+        "camera": "rear",
+        "zoomValue": 1
       },
       "steps": [
         "蹲低或跪在岸边，把手机放到贴近水面的高度。",
@@ -152,7 +160,9 @@
           "brightness": 0
         },
         "delay": 8,
-        "burst": 1
+        "burst": 1,
+        "camera": "rear",
+        "zoomValue": 1
       },
       "steps": [
         "把手机放到三脚架、平坦的石头或栏杆上，不要手持。",
@@ -184,7 +194,9 @@
           "brightness": 90
         },
         "delay": 3,
-        "burst": 1
+        "burst": 1,
+        "camera": "rear",
+        "zoomValue": 1
       },
       "steps": [
         "把盘子放到窗边或灯光下方，让顶光先照亮食物。",
@@ -216,7 +228,9 @@
           "brightness": 70
         },
         "delay": 3,
-        "burst": 4
+        "burst": 4,
+        "camera": "rear",
+        "zoomValue": 1
       },
       "steps": [
         "蹲下来，把手机降到和宠物眼睛一样高。",
@@ -248,7 +262,9 @@
           "brightness": 80
         },
         "delay": 3,
-        "burst": 1
+        "burst": 1,
+        "camera": "front",
+        "zoomValue": 1
       },
       "steps": [
         "把手机举到略高于眼睛的位置，不要从胸口往上拍。",
@@ -280,7 +296,9 @@
           "brightness": 0
         },
         "delay": 3,
-        "burst": 1
+        "burst": 1,
+        "camera": "rear",
+        "zoomValue": 1
       },
       "steps": [
         "用 1 倍镜头，退后大约 2 米。",
@@ -312,7 +330,9 @@
           "brightness": 60
         },
         "delay": 3,
-        "burst": 1
+        "burst": 1,
+        "camera": "rear",
+        "zoomValue": 2
       },
       "steps": [
         "站到 2 到 3 米远，不要把镜头凑到面前。",
@@ -344,7 +364,9 @@
           "brightness": 0
         },
         "delay": 3,
-        "burst": 1
+        "burst": 1,
+        "camera": "rear",
+        "zoomValue": 1
       },
       "steps": [
         "蹲低或坐到沙滩上，把手机放到接近地面的高度。",
@@ -376,7 +398,9 @@
           "brightness": 80
         },
         "delay": 3,
-        "burst": 1
+        "burst": 1,
+        "camera": "rear",
+        "zoomValue": 2
       },
       "steps": [
         "不要站到桌子正上方往下拍，改成大约 45 度。",
@@ -408,7 +432,9 @@
           "brightness": 0
         },
         "delay": 3,
-        "burst": 5
+        "burst": 5,
+        "camera": "rear",
+        "zoomValue": 1
       },
       "steps": [
         "让对方边走边做动作，比如转身、推门或喝一口。",

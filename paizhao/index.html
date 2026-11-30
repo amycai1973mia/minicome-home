@@ -235,11 +235,10 @@
       object-fit: cover;
       background: #2a2a30;
     }
-    .tpl-card span {
+    .tpl-card .tpl-card-body {
       display: block;
       padding: 8px 10px 10px;
-      font-size: 14px;
-      font-weight: 600;
+      text-align: left;
     }
     #tpl-grid-view { flex: 1; }
     #tpl-detail { display: none; flex-direction: column; flex: 1; }
@@ -271,6 +270,123 @@
       font-size: 14px;
       padding: 12px 0;
     }
+    .cam-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 8px 0 0;
+    }
+    .cam-btn {
+      border: 2px solid transparent;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #2a2a30;
+      color: var(--text);
+      font-family: inherit;
+    }
+    .cam-btn.active {
+      border-color: #fff;
+      box-shadow: 0 0 0 2px #121214, 0 0 0 4px #fff;
+    }
+    #btn-clear-tpl {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      text-decoration: underline;
+      padding: 4px 0 0;
+    }
+    #btn-clear-tpl[hidden] { display: none; }
+    #zoom-row[hidden] { display: none; }
+    #zoom-badge, #zoom-hint {
+      position: absolute;
+      z-index: 3;
+      pointer-events: none;
+      text-align: center;
+      box-sizing: border-box;
+    }
+    #zoom-badge {
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100% - 16px);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #fff;
+      background: rgba(18, 18, 20, 0.78);
+      border-radius: 999px;
+      padding: 5px 10px;
+    }
+    #zoom-hint {
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: #fff6e8;
+      background: rgba(18, 18, 20, 0.84);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    #zoom-badge[hidden], #zoom-hint[hidden] { display: none; }
+    #app[data-state="result"] #zoom-badge,
+    #app[data-state="result"] #zoom-hint { display: none; }
+    video, #photo { transform: none; }
+    #stage[data-facing="user"] video,
+    #stage[data-facing="user"] #photo { transform: scaleX(-1); }
+    .tpl-card-body {
+      display: block;
+      padding: 8px 10px 10px;
+    }
+    .tpl-card-body .tpl-name {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .tpl-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .chip {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      padding: 4px 6px;
+      border-radius: 999px;
+      background: #2a2a30;
+      color: #d6d0c6;
+    }
+    .chips-lg {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 0;
+    }
+    .chips-lg .chip {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.35;
+      padding: 7px 10px;
+      background: #2a2a30;
+      color: var(--text);
+    }
+    .chips-lg .chip.wide {
+      border-radius: 12px;
+      font-weight: 500;
+      max-width: 100%;
+    }
   </style>
 </head>
 <body>
@@ -278,12 +394,19 @@
     <header class="chrome">
       <h1>拍照不求人</h1>
       <p class="hint" id="hint">选好补光，点开始，3秒后自动拍照</p>
+      <div class="cam-row" role="group" aria-label="摄像头">
+        <button type="button" id="btn-front" class="cam-btn active" aria-pressed="true">前置</button>
+        <button type="button" id="btn-rear" class="cam-btn" aria-pressed="false">后置</button>
+      </div>
+      <button type="button" id="btn-clear-tpl" hidden>取消模板</button>
     </header>
 
-    <div id="stage">
+    <div id="stage" data-facing="user">
       <video id="preview" playsinline webkit-playsinline autoplay muted></video>
       <img id="photo" alt="拍好的照片">
       <div id="countdown" aria-live="assertive"></div>
+      <div id="zoom-badge" hidden></div>
+      <div id="zoom-hint" hidden></div>
       <div id="error" hidden></div>
     </div>
 
@@ -298,6 +421,10 @@
       <div class="row">
         <label for="brightness">亮度 <span id="brightness-val">100%</span></label>
         <input type="range" id="brightness" min="30" max="100" value="100">
+      </div>
+      <div class="row" id="zoom-row" hidden>
+        <label for="zoom">变焦 <span id="zoom-val">1×</span></label>
+        <input type="range" id="zoom" min="1" max="8" step="0.1" value="1">
       </div>
       <button type="button" id="btn-templates" class="secondary">模板</button>
       <button type="button" id="btn-start" class="primary" disabled>开始</button>
@@ -323,6 +450,7 @@
         <h2 id="tpl-detail-title">模板</h2>
       </div>
       <img id="tpl-detail-img" alt="">
+      <div id="tpl-detail-chips" class="chips-lg"></div>
       <ol id="tpl-detail-steps"></ol>
       <p id="tpl-detail-tips"></p>
       <button type="button" id="tpl-use" class="primary">用这个模板拍</button>
@@ -356,14 +484,28 @@
     let templateList = [];
     let activeTemplate = null;
     let selectedTemplate = null;
+    let currentFacing = "user";
+    let currentStream = null;
+    let desiredZoom = null;
+    let zoomApplying = false;
 
     const hintEl = document.getElementById("hint");
+    const stage = document.getElementById("stage");
+    const btnFront = document.getElementById("btn-front");
+    const btnRear = document.getElementById("btn-rear");
+    const btnClearTpl = document.getElementById("btn-clear-tpl");
+    const zoomRow = document.getElementById("zoom-row");
+    const zoomInput = document.getElementById("zoom");
+    const zoomVal = document.getElementById("zoom-val");
+    const zoomBadge = document.getElementById("zoom-badge");
+    const zoomHint = document.getElementById("zoom-hint");
     const btnTemplates = document.getElementById("btn-templates");
     const tplOverlay = document.getElementById("tpl-overlay");
     const tplGrid = document.getElementById("tpl-grid");
     const tplError = document.getElementById("tpl-error");
     const tplDetailTitle = document.getElementById("tpl-detail-title");
     const tplDetailImg = document.getElementById("tpl-detail-img");
+    const tplDetailChips = document.getElementById("tpl-detail-chips");
     const tplDetailSteps = document.getElementById("tpl-detail-steps");
     const tplDetailTips = document.getElementById("tpl-detail-tips");
     const btnTplClose = document.getElementById("tpl-close");
@@ -446,21 +588,264 @@
       btnWarm.setAttribute("aria-pressed", mode === "warm" ? "true" : "false");
     }
 
+    function getVideoTrack() {
+      const stream = video.srcObject || currentStream;
+      if (!stream || !stream.getVideoTracks) return null;
+      const tracks = stream.getVideoTracks();
+      return tracks && tracks[0] ? tracks[0] : null;
+    }
+
+    function getZoomCapabilities(track) {
+      if (!track || typeof track.getCapabilities !== "function") return null;
+      let caps = null;
+      try { caps = track.getCapabilities(); } catch (e) { return null; }
+      const zoom = caps && caps.zoom;
+      if (!zoom || typeof zoom.min !== "number" || typeof zoom.max !== "number") return null;
+      return zoom;
+    }
+
+    function formatZoomNumber(value) {
+      const n = Math.round(Number(value) * 10) / 10;
+      if (!isFinite(n)) return "1";
+      return String(n).replace(/\.0$/, "");
+    }
+
+    function formatZoomChip(settings) {
+      const raw = String((settings && settings.zoom) || "");
+      if (raw.indexOf("或") !== -1) {
+        const nums = [];
+        raw.replace(/(\d+(?:\.\d+)?)/g, function (_, n) { nums.push(n); return _; });
+        if (nums.length >= 2) return nums[0] + "–" + nums[1] + "×";
+      }
+      if (typeof (settings && settings.zoomValue) === "number") {
+        return formatZoomNumber(settings.zoomValue) + "×";
+      }
+      const m = raw.match(/(\d+(?:\.\d+)?)/);
+      return (m ? m[1] : "1") + "×";
+    }
+
+    function formatLightChip(light) {
+      if (!light || light.color === "无") return "不补光";
+      return light.color + (typeof light.brightness === "number" ? light.brightness + "%" : "");
+    }
+
+    function formatDelayChip(delay) {
+      return String(Math.max(1, Number(delay) || 3)) + "秒";
+    }
+
+    function templateFacing(tpl) {
+      const camera = tpl && tpl.settings && tpl.settings.camera;
+      if (camera === "front" || camera === "前置") return "user";
+      if (camera === "rear" || camera === "后置") return "environment";
+      if (tpl && (tpl.id === "zi-pai" || tpl.name === "自拍")) return "user";
+      return "environment";
+    }
+
+    function parseZoomTarget(settings) {
+      if (!settings) return 1;
+      if (settings.zoomValue === "min") return "min";
+      if (typeof settings.zoomValue === "number" && isFinite(settings.zoomValue)) {
+        return settings.zoomValue;
+      }
+      const raw = String(settings.zoom || "");
+      if (/^\s*0\.8/.test(raw) || (raw.indexOf("0.8") !== -1 && raw.indexOf("倍") === -1)) {
+        return "min";
+      }
+      const m = raw.match(/(\d+(?:\.\d+)?)\s*倍/);
+      if (m) return Number(m[1]);
+      const n = parseFloat(raw);
+      return isFinite(n) ? n : 1;
+    }
+
+    function zoomTargetLabel(target) {
+      if (target === "min") return "最广焦距";
+      return formatZoomNumber(target) + " 倍";
+    }
+
+    function makeChip(text, wide) {
+      const span = document.createElement("span");
+      span.className = wide ? "chip wide" : "chip";
+      span.textContent = text;
+      return span;
+    }
+
+    function compactChips(tpl) {
+      const settings = (tpl && tpl.settings) || {};
+      return [
+        formatZoomChip(settings),
+        formatDelayChip(settings.delay),
+        formatLightChip(settings.light)
+      ];
+    }
+
+    function setFacingUI(facing) {
+      currentFacing = facing === "environment" ? "environment" : "user";
+      stage.setAttribute("data-facing", currentFacing);
+      btnFront.classList.toggle("active", currentFacing === "user");
+      btnRear.classList.toggle("active", currentFacing === "environment");
+      btnFront.setAttribute("aria-pressed", currentFacing === "user" ? "true" : "false");
+      btnRear.setAttribute("aria-pressed", currentFacing === "environment" ? "true" : "false");
+    }
+
+    function stopStream(stream) {
+      if (!stream || !stream.getTracks) return;
+      stream.getTracks().forEach(function (track) {
+        try { track.stop(); } catch (e) {}
+      });
+    }
+
+    function hideZoomBadge() {
+      zoomBadge.hidden = true;
+      zoomBadge.textContent = "";
+    }
+
+    function hideZoomHint() {
+      zoomHint.hidden = true;
+      zoomHint.textContent = "";
+    }
+
+    function showZoomHint(target) {
+      zoomHint.textContent = "此设备不支持自动变焦，请手动双指放大到 " + zoomTargetLabel(target);
+      zoomHint.hidden = false;
+    }
+
+    function updateZoomSlider(range, value) {
+      zoomRow.hidden = false;
+      zoomInput.min = String(range.min);
+      zoomInput.max = String(range.max);
+      zoomInput.step = String(range.step || 0.1);
+      zoomInput.value = String(value);
+      zoomVal.textContent = formatZoomNumber(value) + "×";
+    }
+
+    function hideZoomSlider() {
+      zoomRow.hidden = true;
+    }
+
+    async function applyZoomToTrack(target, options) {
+      options = options || {};
+      const track = getVideoTrack();
+      const range = getZoomCapabilities(track);
+      hideZoomHint();
+      if (!range) {
+        hideZoomSlider();
+        hideZoomBadge();
+        if (options.showHint && target != null) showZoomHint(target);
+        return { supported: false };
+      }
+      let desired = target === "min" ? range.min : Number(target);
+      if (!isFinite(desired)) desired = 1;
+      const value = Math.min(range.max, Math.max(range.min, desired));
+      const clamped = target !== "min" && Math.abs(value - desired) > 0.001;
+      try {
+        await track.applyConstraints({ advanced: [{ zoom: value }] });
+      } catch (err) {
+        hideZoomSlider();
+        hideZoomBadge();
+        if (options.showHint && target != null) showZoomHint(target);
+        return { supported: false, error: err };
+      }
+      updateZoomSlider(range, value);
+      if (options.badge !== false) {
+        let text = "已自动变焦 " + formatZoomNumber(value) + "×";
+        if (clamped) text += "（已限制到可用范围）";
+        zoomBadge.textContent = text;
+        zoomBadge.hidden = false;
+      } else {
+        hideZoomBadge();
+      }
+      return { supported: true, value: value, clamped: clamped };
+    }
+
+    async function resetZoom() {
+      desiredZoom = null;
+      hideZoomHint();
+      hideZoomBadge();
+      const track = getVideoTrack();
+      const range = getZoomCapabilities(track);
+      if (!range) {
+        hideZoomSlider();
+        return;
+      }
+      const value = Math.min(range.max, Math.max(range.min, 1));
+      try {
+        await track.applyConstraints({ advanced: [{ zoom: value }] });
+      } catch (e) {}
+      updateZoomSlider(range, value);
+    }
+
+    async function openCamera(facing) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw { name: "SecurityError" };
+      }
+      const wanted = facing === "environment" ? "environment" : "user";
+      const videoConstraints = {
+        facingMode: { ideal: wanted },
+        width: { ideal: 1280 },
+        height: { ideal: 1280 }
+      };
+      const supported = navigator.mediaDevices.getSupportedConstraints
+        ? navigator.mediaDevices.getSupportedConstraints()
+        : {};
+      if (supported.zoom) videoConstraints.zoom = true;
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: videoConstraints,
+          audio: false
+        });
+      } catch (err) {
+        if (videoConstraints.zoom) {
+          delete videoConstraints.zoom;
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: videoConstraints,
+            audio: false
+          });
+        } else {
+          throw err;
+        }
+      }
+      const previous = currentStream;
+      currentStream = stream;
+      video.srcObject = stream;
+      await video.play();
+      if (previous && previous !== stream) stopStream(previous);
+      setFacingUI(wanted);
+      errorEl.hidden = true;
+      btnStart.disabled = false;
+      await wait(150);
+      return stream;
+    }
+
     async function startCamera() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         showError(cameraErrorMessage({ name: "SecurityError" }));
         return;
       }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } },
-          audio: false
-        });
-        video.srcObject = stream;
-        await video.play();
-        btnStart.disabled = false;
+        await openCamera(currentFacing || "user");
       } catch (err) {
         showError(cameraErrorMessage(err));
+      }
+    }
+
+    async function switchCamera(facing) {
+      if (app.getAttribute("data-state") !== "idle") return;
+      if (facing === currentFacing && video.srcObject) {
+        setFacingUI(facing);
+        return;
+      }
+      btnStart.disabled = true;
+      try {
+        await openCamera(facing);
+        if (activeTemplate && desiredZoom != null) {
+          await applyZoomToTrack(desiredZoom, { showHint: true, badge: true });
+        } else {
+          await resetZoom();
+        }
+      } catch (err) {
+        if (video.srcObject) btnStart.disabled = false;
+        else showError(cameraErrorMessage(err));
       }
     }
 
@@ -478,8 +863,10 @@
       canvas.height = h;
       const ctx = canvas.getContext("2d");
       ctx.save();
-      ctx.translate(w, 0);
-      ctx.scale(-1, 1);
+      if (currentFacing === "user") {
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+      }
       ctx.drawImage(video, 0, 0, w, h);
       ctx.restore();
       if (objectUrl) {
@@ -541,6 +928,11 @@
       btnSave.removeAttribute("href");
       app.setAttribute("data-state", "idle");
       setLight(false);
+      if (activeTemplate && desiredZoom != null) {
+        applyZoomToTrack(desiredZoom, { showHint: true, badge: true });
+      } else {
+        resetZoom();
+      }
     }
 
     function closeTemplates() {
@@ -556,9 +948,22 @@
 
     function showTemplateDetail(tpl) {
       selectedTemplate = tpl;
+      const settings = tpl.settings || {};
       tplDetailTitle.textContent = tpl.name || "模板";
       tplDetailImg.src = tpl.image || "";
       tplDetailImg.alt = tpl.name || "模板示意图";
+      tplDetailChips.replaceChildren();
+      compactChips(tpl).forEach(function (label) {
+        tplDetailChips.appendChild(makeChip(label, false));
+      });
+      const facing = templateFacing(tpl);
+      tplDetailChips.appendChild(makeChip(facing === "user" ? "前置" : "后置", false));
+      if (settings.distance) {
+        tplDetailChips.appendChild(makeChip("距离：" + settings.distance, true));
+      }
+      if (settings.angle) {
+        tplDetailChips.appendChild(makeChip("角度：" + settings.angle, true));
+      }
       tplDetailSteps.replaceChildren();
       (tpl.steps || []).forEach(function (step) {
         const li = document.createElement("li");
@@ -569,8 +974,10 @@
       tplOverlay.setAttribute("data-view", "detail");
     }
 
-    function applyTemplate(tpl) {
+    async function applyTemplate(tpl) {
       if (!tpl) return;
+      app.setAttribute("data-apply", "busy");
+      btnStart.disabled = true;
       const settings = tpl.settings || {};
       const light = settings.light || {};
       const color = light.color || "无";
@@ -584,8 +991,41 @@
       }
       delaySeconds = Math.max(1, Number(settings.delay) || 3);
       activeTemplate = tpl;
+      desiredZoom = parseZoomTarget(settings);
       hintEl.textContent = "已选用「" + tpl.name + "」，" + delaySeconds + "秒后自动拍照";
+      btnClearTpl.hidden = false;
       closeTemplates();
+      const wantFacing = templateFacing(tpl);
+      try {
+        if (wantFacing !== currentFacing || !video.srcObject) {
+          await openCamera(wantFacing);
+        }
+      } catch (err) {}
+      try {
+        await applyZoomToTrack(desiredZoom, { showHint: true, badge: true });
+      } finally {
+        app.setAttribute("data-template", tpl.id || "");
+        app.setAttribute("data-apply", "ready");
+        if (video.srcObject) btnStart.disabled = false;
+      }
+    }
+
+    async function clearTemplate() {
+      app.setAttribute("data-apply", "busy");
+      activeTemplate = null;
+      desiredZoom = null;
+      delaySeconds = 3;
+      fillEnabled = true;
+      hintEl.textContent = "选好补光，点开始，3秒后自动拍照";
+      btnClearTpl.hidden = true;
+      hideZoomHint();
+      hideZoomBadge();
+      app.setAttribute("data-template", "");
+      try {
+        await resetZoom();
+      } finally {
+        app.setAttribute("data-apply", "ready");
+      }
     }
 
     function renderTemplates() {
@@ -598,10 +1038,20 @@
         const img = document.createElement("img");
         img.src = tpl.image || "";
         img.alt = tpl.name || "";
+        const body = document.createElement("span");
+        body.className = "tpl-card-body";
         const name = document.createElement("span");
+        name.className = "tpl-name";
         name.textContent = tpl.name || "未命名模板";
+        const chips = document.createElement("span");
+        chips.className = "tpl-chips";
+        compactChips(tpl).forEach(function (label) {
+          chips.appendChild(makeChip(label, false));
+        });
+        body.appendChild(name);
+        body.appendChild(chips);
         btn.appendChild(img);
-        btn.appendChild(name);
+        btn.appendChild(body);
         btn.addEventListener("click", function () { showTemplateDetail(tpl); });
         tplGrid.appendChild(btn);
       });
@@ -632,7 +1082,27 @@
     btnTplBack.addEventListener("click", function () {
       tplOverlay.setAttribute("data-view", "grid");
     });
-    btnTplUse.addEventListener("click", function () { applyTemplate(selectedTemplate); });
+    btnTplUse.addEventListener("click", function () {
+      if (btnTplUse.disabled) return;
+      btnTplUse.disabled = true;
+      Promise.resolve(applyTemplate(selectedTemplate)).finally(function () {
+        btnTplUse.disabled = false;
+      });
+    });
+    btnFront.addEventListener("click", function () { switchCamera("user"); });
+    btnRear.addEventListener("click", function () { switchCamera("environment"); });
+    btnClearTpl.addEventListener("click", function () { clearTemplate(); });
+    zoomInput.addEventListener("input", function () {
+      if (zoomRow.hidden || zoomApplying) return;
+      const value = Number(zoomInput.value);
+      zoomVal.textContent = formatZoomNumber(value) + "×";
+      const track = getVideoTrack();
+      if (!track || typeof track.applyConstraints !== "function") return;
+      zoomApplying = true;
+      track.applyConstraints({ advanced: [{ zoom: value }] }).finally(function () {
+        zoomApplying = false;
+      });
+    });
 
     loadTemplates();
     startCamera();
