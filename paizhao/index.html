@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#121214">
+  <title>拍照不求人</title>
+  <style>
+    :root {
+      --bg: #121214;
+      --text: #f4f1ea;
+      --muted: #a8a29a;
+      --card: #1c1c20;
+      --cold: #eef4ff;
+      --warm: #ffe2a8;
+      --accent: #ffd27a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+    }
+    #app {
+      min-height: 100dvh;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+      background-color: var(--bg);
+    }
+    #app[data-light="on"] {
+      background-color: var(--light-color, var(--cold));
+    }
+    #app[data-state="result"] .hint { display: none; }
+    #app[data-light="on"] .chrome { visibility: hidden; }
+    #app[data-light="on"] h1,
+    #app[data-light="on"] .hint { color: #1a1a1a; }
+    header { text-align: center; margin-bottom: 8px; }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .hint {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    #stage {
+      position: relative;
+      width: min(78vw, 300px);
+      aspect-ratio: 3 / 4;
+      margin: 14px auto;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.08);
+      flex: 0 0 auto;
+    }
+    #app[data-light="on"] #stage {
+      box-shadow: 0 0 0 3px rgba(0,0,0,0.12);
+    }
+    video, #photo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+    #photo { display: none; background: #000; }
+    #app[data-state="result"] video { visibility: hidden; }
+    #app[data-state="result"] #photo { display: block; }
+    #countdown {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 128px;
+      font-weight: 800;
+      line-height: 1;
+      color: #111;
+      text-shadow: 0 0 24px rgba(255,255,255,0.85);
+      pointer-events: none;
+    }
+    #app[data-state="countdown"] #countdown { display: flex; }
+    #error {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      text-align: center;
+      background: rgba(18,18,20,0.92);
+      color: #ffe8e0;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    #error[hidden] { display: none; }
+    #controls, #result-actions {
+      width: min(100%, 360px);
+      margin: auto 0 0;
+      align-self: center;
+    }
+    #app[data-state="result"] #controls { display: none; }
+    #app[data-state="idle"] #result-actions,
+    #app[data-state="countdown"] #result-actions { display: none; }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 10px 0;
+    }
+    .label, label {
+      font-size: 14px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    #brightness-val { color: var(--text); font-variant-numeric: tabular-nums; }
+    .toggles {
+      display: flex;
+      gap: 8px;
+    }
+    .swatch {
+      border: 2px solid transparent;
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #1a1a1a;
+    }
+    .swatch.cold { background: var(--cold); }
+    .swatch.warm { background: var(--warm); }
+    .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px #121214, 0 0 0 4px #fff; }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      height: 28px;
+    }
+    .primary, .secondary {
+      display: block;
+      width: 100%;
+      text-align: center;
+      border: 0;
+      border-radius: 999px;
+      padding: 16px 20px;
+      font-size: 20px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .primary {
+      background: var(--accent);
+      color: #1a1408;
+      margin-top: 12px;
+    }
+    .primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .secondary {
+      background: #2a2a30;
+      color: var(--text);
+      margin-top: 10px;
+    }
+    #result-actions .primary { margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div id="app" data-state="idle" data-light="off">
+    <header class="chrome">
+      <h1>拍照不求人</h1>
+      <p class="hint">选好补光，点开始，3秒后自动拍照</p>
+    </header>
+
+    <div id="stage">
+      <video id="preview" playsinline webkit-playsinline autoplay muted></video>
+      <img id="photo" alt="拍好的照片">
+      <div id="countdown" aria-live="assertive"></div>
+      <div id="error" hidden></div>
+    </div>
+
+    <div id="controls" class="chrome">
+      <div class="row">
+        <span class="label">补光颜色</span>
+        <div class="toggles" role="group" aria-label="补光颜色">
+          <button type="button" id="btn-cold" class="swatch cold active" aria-pressed="true">冷白</button>
+          <button type="button" id="btn-warm" class="swatch warm" aria-pressed="false">暖黄</button>
+        </div>
+      </div>
+      <div class="row">
+        <label for="brightness">亮度 <span id="brightness-val">100%</span></label>
+        <input type="range" id="brightness" min="30" max="100" value="100">
+      </div>
+      <button type="button" id="btn-start" class="primary" disabled>开始</button>
+    </div>
+
+    <div id="result-actions">
+      <a id="btn-save" class="primary" download="拍照不求人.jpg">保存</a>
+      <button type="button" id="btn-retry" class="secondary">再拍</button>
+    </div>
+  </div>
+  <canvas id="capture" hidden></canvas>
+  <script>
+    const COLD = "#eef4ff";
+    const WARM = "#ffe2a8";
+    const IDLE_BG = "#121214";
+
+    const app = document.getElementById("app");
+    const video = document.getElementById("preview");
+    const photo = document.getElementById("photo");
+    const canvas = document.getElementById("capture");
+    const countdownEl = document.getElementById("countdown");
+    const errorEl = document.getElementById("error");
+    const btnStart = document.getElementById("btn-start");
+    const btnCold = document.getElementById("btn-cold");
+    const btnWarm = document.getElementById("btn-warm");
+    const btnSave = document.getElementById("btn-save");
+    const btnRetry = document.getElementById("btn-retry");
+    const brightness = document.getElementById("brightness");
+    const brightnessVal = document.getElementById("brightness-val");
+
+    let colorMode = "cold";
+    let wakeLock = null;
+    let objectUrl = null;
+
+    function showError(message) {
+      errorEl.hidden = false;
+      errorEl.textContent = message;
+      btnStart.disabled = true;
+    }
+
+    function cameraErrorMessage(err) {
+      const name = err && err.name;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return "当前页面无法使用摄像头。请用 HTTPS 或在电脑上用 localhost 打开后再试。";
+      }
+      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+        return "无法使用摄像头：权限被拒绝。请在浏览器设置里允许摄像头权限，然后刷新页面。";
+      }
+      if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        return "未找到摄像头。请确认手机或电脑已连接摄像头后再试。";
+      }
+      if (name === "NotReadableError" || name === "TrackStartError") {
+        return "摄像头被其他应用占用，或暂时无法读取。请关闭占用的应用后刷新页面。";
+      }
+      if (name === "SecurityError" || name === "TypeError") {
+        return "当前页面无法使用摄像头。请用 HTTPS 或在电脑上用 localhost 打开后再试。";
+      }
+      return "无法打开摄像头：" + ((err && err.message) || "未知错误");
+    }
+
+    function lightColor() {
+      const hex = colorMode === "warm" ? WARM : COLD;
+      const t = Number(brightness.value) / 100;
+      const n = parseInt(hex.slice(1), 16);
+      const r = Math.round(((n >> 16) & 255) * t);
+      const g = Math.round(((n >> 8) & 255) * t);
+      const b = Math.round((n & 255) * t);
+      return "rgb(" + r + ", " + g + ", " + b + ")";
+    }
+
+    function setLight(on) {
+      if (on) {
+        const color = lightColor();
+        app.style.setProperty("--light-color", color);
+        app.style.backgroundColor = color;
+        app.setAttribute("data-light", "on");
+      } else {
+        app.style.backgroundColor = "";
+        app.style.removeProperty("--light-color");
+        app.setAttribute("data-light", "off");
+      }
+    }
+
+    async function requestWakeLock() {
+      try {
+        if (navigator.wakeLock) {
+          wakeLock = await navigator.wakeLock.request("screen");
+        }
+      } catch (e) {
+        wakeLock = null;
+      }
+    }
+
+    async function releaseWakeLock() {
+      try {
+        if (wakeLock) {
+          await wakeLock.release();
+        }
+      } catch (e) {}
+      wakeLock = null;
+    }
+
+    function setColor(mode) {
+      colorMode = mode;
+      btnCold.classList.toggle("active", mode === "cold");
+      btnWarm.classList.toggle("active", mode === "warm");
+      btnCold.setAttribute("aria-pressed", mode === "cold" ? "true" : "false");
+      btnWarm.setAttribute("aria-pressed", mode === "warm" ? "true" : "false");
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showError(cameraErrorMessage({ name: "SecurityError" }));
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+        btnStart.disabled = false;
+      } catch (err) {
+        showError(cameraErrorMessage(err));
+      }
+    }
+
+    function wait(ms) {
+      return new Promise(function (resolve) { setTimeout(resolve, ms); });
+    }
+
+    function captureFrame() {
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      if (!w || !h) {
+        throw new Error("画面还没准备好，请再试一次。");
+      }
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, w, h);
+      ctx.restore();
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+      }
+      return new Promise(function (resolve, reject) {
+        canvas.toBlob(function (blob) {
+          if (!blob) {
+            reject(new Error("拍照失败，请再试一次。"));
+            return;
+          }
+          objectUrl = URL.createObjectURL(blob);
+          photo.src = objectUrl;
+          const stamp = new Date();
+          const pad = function (n) { return String(n).padStart(2, "0"); };
+          const name = "拍照不求人-" +
+            stamp.getFullYear() +
+            pad(stamp.getMonth() + 1) +
+            pad(stamp.getDate()) + "-" +
+            pad(stamp.getHours()) +
+            pad(stamp.getMinutes()) +
+            pad(stamp.getSeconds()) + ".jpg";
+          btnSave.href = objectUrl;
+          btnSave.download = name;
+          resolve();
+        }, "image/jpeg", 0.92);
+      });
+    }
+
+    async function startShoot() {
+      if (app.getAttribute("data-state") !== "idle") return;
+      btnStart.disabled = true;
+      setLight(true);
+      app.setAttribute("data-state", "countdown");
+      requestWakeLock();
+      try {
+        for (let i = 3; i >= 1; i--) {
+          countdownEl.textContent = String(i);
+          await wait(1000);
+        }
+        countdownEl.textContent = "";
+        await captureFrame();
+        setLight(false);
+        app.setAttribute("data-state", "result");
+      } catch (err) {
+        setLight(false);
+        app.setAttribute("data-state", "idle");
+        showError((err && err.message) || "拍照失败，请再试一次。");
+      } finally {
+        releaseWakeLock();
+        btnStart.disabled = false;
+      }
+    }
+
+    function retake() {
+      photo.removeAttribute("src");
+      btnSave.removeAttribute("href");
+      app.setAttribute("data-state", "idle");
+      setLight(false);
+    }
+
+    btnCold.addEventListener("click", function () { setColor("cold"); });
+    btnWarm.addEventListener("click", function () { setColor("warm"); });
+    brightness.addEventListener("input", function () {
+      brightnessVal.textContent = brightness.value + "%";
+    });
+    btnStart.addEventListener("click", startShoot);
+    btnRetry.addEventListener("click", retake);
+
+    startCamera();
+  </script>
+</body>
+</html>
