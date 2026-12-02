@@ -1058,110 +1058,187 @@
       return n === "NotAllowedError" || n === "PermissionDeniedError" || n === "SecurityError";
     }
 
-    async function tryGetUserMedia(videoConstraints) {
-      const supported = navigator.mediaDevices.getSupportedConstraints
-        ? navigator.mediaDevices.getSupportedConstraints()
-        : {};
-      const withZoom = Object.assign({}, videoConstraints);
-      if (supported.zoom) withZoom.zoom = true;
+    const REAR_ID_KEY = "paizhao.rearDeviceId";
+    let cameraChain = Promise.resolve();
+    let lastDiag = null;
+
+    function rememberedRearId() {
+      try { return localStorage.getItem(REAR_ID_KEY) || ""; } catch (e) { return ""; }
+    }
+    function rememberRearId(id) {
+      try { if (id) localStorage.setItem(REAR_ID_KEY, id); } catch (e) {}
+    }
+    function forgetRearId() {
+      try { localStorage.removeItem(REAR_ID_KEY); } catch (e) {}
+    }
+
+    // 列出摄像头（要在已经拿到摄像头权限之后调用，名字才看得到）
+    async function listCameras() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return [];
       try {
-        return await navigator.mediaDevices.getUserMedia({ video: withZoom, audio: false });
-      } catch (err) {
-        if (isPermissionError(err)) throw err;
-        if (withZoom.zoom) {
-          return await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+        const all = await navigator.mediaDevices.enumerateDevices();
+        return all.filter(function (d) { return d.kind === "videoinput" && d.deviceId; });
+      } catch (e) { return []; }
+    }
+
+    const REAR_RE = /back|rear|environment|world|后/i;
+    const FRONT_RE = /front|user|facetime|前/i;
+    const ODD_LENS_RE = /ultra|wide|tele|macro|depth|zoom|超广|广角|长焦|微距|景深/i;
+
+    // 后置镜头排序：记住的 > 普通主摄（如 camera2 0）> 其他后置 > 超广角/长焦/景深等特殊镜头
+    function rankRearCameras(cams, frontId) {
+      const rear = cams.filter(function (d) {
+        return d.deviceId !== frontId && REAR_RE.test(d.label || "") && !FRONT_RE.test(d.label || "");
+      });
+      // 0 = 名字里带 “camera2 0”（安卓通常是主后摄）；1 = 普通后置；2 = 超广角/长焦/景深等特殊镜头
+      const score = function (d) {
+        const label = d.label || "";
+        if (ODD_LENS_RE.test(label)) return 2;
+        return /camera2?\s*0\b/i.test(label) ? 0 : 1;
+      };
+      return rear.map(function (d, idx) { return { d: d, idx: idx }; })
+        .sort(function (a, b) { return score(a.d) - score(b.d) || (a.d.label || "").localeCompare(b.d.label || "", undefined, { numeric: true }) || a.idx - b.idx; })
+        .map(function (x) { return x.d; });
+    }
+
+    function stopAndRelease(stream) {
+      try { video.pause(); } catch (e) {}
+      video.srcObject = null;
+      stopStream(stream);
+    }
+
+    // 最简单的约束先打开；分辨率之类等打开成功后再调，调失败就算了
+    async function upgradeTrack(stream) {
+      const track = stream.getVideoTracks()[0];
+      if (!track || typeof track.applyConstraints !== "function") return;
+      try {
+        const st = track.getSettings ? track.getSettings() : {};
+        if (!st.width || st.width < 1000) {
+          await track.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 1280 } });
         }
-        throw err;
-      }
+      } catch (e) {}
     }
 
-    // 按设备列表找后置摄像头（有些手机用 facingMode 找不到，要按名字/编号选）
-    async function findRearDeviceId(excludeId) {
-      if (!navigator.mediaDevices.enumerateDevices) return null;
-      let devices = [];
-      try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (e) { return null; }
-      const cams = devices.filter(function (d) { return d.kind === "videoinput" && d.deviceId; });
-      const named = cams.filter(function (d) { return /back|rear|environment|world|后/i.test(d.label || ""); });
-      const main = named.filter(function (d) { return !/ultra|wide|tele|macro|depth|超广|广角|长焦/i.test(d.label || ""); });
-      if (main[0]) return main[0].deviceId;
-      if (named[0]) return named[0].deviceId;
-      const others = cams.filter(function (d) { return d.deviceId !== excludeId; });
-      return cams.length > 1 && others.length ? others[others.length - 1].deviceId : null;
+    function openCamera(facing) {
+      // 排队：同一时间只允许一个“开摄像头”的动作，绝不会出现两个 stream
+      const run = cameraChain.catch(function () {}).then(function () { return openCameraNow(facing); });
+      cameraChain = run.catch(function () {});
+      return run;
     }
 
-    async function openCamera(facing) {
+    async function openCameraNow(facing) {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw { name: "SecurityError" };
       }
       const wanted = facing === "environment" ? "environment" : "user";
+      const diag = { wanted: wanted, tries: 0, lenses: 0, cams: 0, errors: {}, mismatch: false };
+      lastDiag = diag;
       lastOpenNote = "";
-      // 关键：先把旧的摄像头彻底关掉，再开新的。
-      // 手机上同一时间只能开一个摄像头，旧的没关就开后置会失败（以前就是这个问题）。
+
+      // 先（在旧摄像头还开着、权限肯定有的时候）把设备列表读出来，并知道前置的编号
+      const cams = await listCameras();
+      diag.cams = cams.length;
+      let currentId = "";
+      try { currentId = currentStream.getVideoTracks()[0].getSettings().deviceId || ""; } catch (e) {}
+      const frontId = currentFacing === "user" ? currentId : "";
+
+      // 把旧摄像头彻底关掉（stop + srcObject=null），并等一会儿让安卓真正释放
       const previous = currentStream;
       currentStream = null;
-      try { video.pause(); } catch (e) {}
-      video.srcObject = null;
-      stopStream(previous);
-      if (previous) await wait(250);
+      stopAndRelease(previous);
+      await wait(previous ? 450 : 80);
 
-      const size = { width: { ideal: 1280 }, height: { ideal: 1280 } };
-      const attempts = [
-        function () { return Object.assign({ facingMode: { exact: wanted } }, size); },
-        function () { return Object.assign({ facingMode: { ideal: wanted } }, size); }
-      ];
+      // 候选名单
+      const candidates = [];
+      const seen = {};
+      const addId = function (id, label) {
+        if (!id || seen[id]) return;
+        seen[id] = true;
+        candidates.push({ label: label, id: id, c: { deviceId: { exact: id } } });
+      };
+      if (wanted === "environment") {
+        const remembered = rememberedRearId();
+        if (remembered && cams.some(function (d) { return d.deviceId === remembered; })) addId(remembered, "remembered");
+        rankRearCameras(cams, frontId).forEach(function (d) { addId(d.deviceId, d.label || "rear"); });
+        candidates.push({ label: "facing-exact", c: { facingMode: { exact: "environment" } } });
+        candidates.push({ label: "facing-ideal", c: { facingMode: { ideal: "environment" } } });
+        cams.forEach(function (d) {
+          if (d.deviceId !== frontId && !FRONT_RE.test(d.label || "")) addId(d.deviceId, d.label || "other");
+        });
+      } else {
+        candidates.push({ label: "front-ideal", c: { facingMode: { ideal: "user" } } });
+        cams.forEach(function (d) {
+          if (FRONT_RE.test(d.label || "") && !REAR_RE.test(d.label || "")) addId(d.deviceId, d.label || "front");
+        });
+        candidates.push({ label: "any", c: true });
+      }
+
       let stream = null;
       let lastErr = null;
-      for (let a = 0; a < attempts.length && !stream; a++) {
-        for (let retry = 0; retry < 2 && !stream; retry++) {
+      let lensTried = 0;
+      for (let ci = 0; ci < candidates.length && !stream && diag.tries < 12; ci++) {
+        const cand = candidates[ci];
+        const maxTry = ci === 0 ? 3 : 2;   // NotReadableError 时间隔一会再试
+        lensTried++;
+        for (let t = 0; t < maxTry && !stream; t++) {
+          diag.tries++;
           try {
-            stream = await tryGetUserMedia(attempts[a]());
+            const got = await navigator.mediaDevices.getUserMedia({ video: cand.c, audio: false });
+            if (wanted === "environment" && actualFacing(got, wanted) === "user" && ci < candidates.length - 1) {
+              // 要后置却给了前置：这个不算，放掉，换下一个
+              diag.mismatch = true;
+              stopStream(got);
+              await wait(300);
+              break;
+            }
+            stream = got;
           } catch (err) {
             lastErr = err;
+            const n = (err && err.name) || "Error";
+            diag.errors[n] = (diag.errors[n] || 0) + 1;
             if (isPermissionError(err)) throw err;
-            if (err && err.name === "NotReadableError" && retry === 0) { await wait(500); continue; }
+            if (cand.id && cand.label === "remembered") forgetRearId();
+            if ((n === "NotReadableError" || n === "TrackStartError" || n === "AbortError") && t < maxTry - 1) {
+              await wait(500 + t * 300);
+              continue;
+            }
             break;
           }
         }
+        if (!stream) await wait(150);
       }
-      // 拿到的镜头方向不对（要后置却给了前置）：按设备列表再找一次
-      if (stream && wanted === "environment" && actualFacing(stream, wanted) === "user") {
-        let frontId = null;
-        try { frontId = stream.getVideoTracks()[0].getSettings().deviceId; } catch (e) {}
-        const rearId = await findRearDeviceId(frontId);
-        if (rearId) {
-          stopStream(stream);
-          await wait(250);
-          try {
-            stream = await tryGetUserMedia(Object.assign({ deviceId: { exact: rearId } }, size));
-          } catch (err) {
-            lastErr = err;
-            stream = await tryGetUserMedia(Object.assign({ facingMode: { ideal: "user" } }, size));
-            lastOpenNote = "找不到可用的后置摄像头，已继续用前置。";
-          }
-        } else {
-          lastOpenNote = "这台设备没找到后置摄像头，已继续用前置。";
-        }
-      }
+      diag.lenses = lensTried;
+
       if (!stream) {
-        if (wanted === "environment") {
-          const rearId = await findRearDeviceId(null);
-          if (rearId) {
-            try { stream = await tryGetUserMedia(Object.assign({ deviceId: { exact: rearId } }, size)); }
-            catch (err) { lastErr = err; }
-          }
-        }
+        const e = new Error((lastErr && lastErr.message) || "camera failed");
+        e.name = (lastErr && lastErr.name) || "NotFoundError";
+        e.diag = diag;
+        throw e;
       }
-      if (!stream) throw lastErr || { name: "NotFoundError" };
+      if (wanted === "environment" && actualFacing(stream, wanted) === "user") {
+        lastOpenNote = "这台设备没找到后置摄像头，已继续用前置。";
+      }
+      if (wanted === "environment") {
+        try { rememberRearId(stream.getVideoTracks()[0].getSettings().deviceId); } catch (e) {}
+      }
 
       currentStream = stream;
       video.srcObject = stream;
       await video.play();
+      await upgradeTrack(stream);
       setFacingUI(actualFacing(stream, wanted));
       errorEl.hidden = true;
       btnStart.disabled = false;
       refreshTorchSupport();
       await wait(150);
       return stream;
+    }
+
+    function diagText(err) {
+      const d = (err && err.diag) || lastDiag;
+      if (!d) return "";
+      const errs = Object.keys(d.errors).map(function (k) { return k + "×" + d.errors[k]; }).join("、") || ((err && err.name) || "无");
+      return "（诊断：" + errs + "；共试 " + d.tries + " 次，" + d.lenses + " 个镜头，设备列表 " + d.cams + " 个）";
     }
 
     async function startCamera() {
@@ -1172,7 +1249,7 @@
       try {
         await openCamera(currentFacing || "user");
       } catch (err) {
-        showError(cameraErrorMessage(err));
+        showError(cameraErrorMessage(err) + diagText(err));
       }
     }
 
@@ -1184,8 +1261,10 @@
       }
       const before = currentFacing;
       btnStart.disabled = true;
+      showNotice("正在打开" + (facing === "environment" ? "后置" : "前置") + "摄像头…", 20000);
       try {
         await openCamera(facing);
+        if (!lastOpenNote) noticeEl.hidden = true;
         if (lastOpenNote) showNotice(lastOpenNote, 6000);
         if (activeTemplate && desiredZoom != null) {
           await applyZoomToTrack(desiredZoom, { showHint: true, badge: true });
@@ -1194,10 +1273,10 @@
         }
       } catch (err) {
         // 切换失败：给出提示，并尽量回到原来的摄像头，不要留一个黑屏
-        const msg = (facing === "environment" ? "后置摄像头打不开：" : "前置摄像头打不开：") + cameraErrorMessage(err);
+        const msg = (facing === "environment" ? "后置摄像头打不开：" : "前置摄像头打不开：") + cameraErrorMessage(err) + diagText(err);
         try {
           await openCamera(before);
-          showNotice(msg + " 已回到" + (before === "user" ? "前置" : "后置") + "。", 7000);
+          showNotice(msg + " 已回到" + (before === "user" ? "前置" : "后置") + "。", 14000);
         } catch (err2) {
           showError(msg);
         }
