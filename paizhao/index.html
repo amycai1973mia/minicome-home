@@ -178,8 +178,42 @@
       cursor: pointer;
       color: #1a1a1a;
     }
+    .swatch.off { background: #3a3a42; color: #f4f1ea; }
+    .swatch.soft { background: #fff3e0; }
     .swatch.cold { background: var(--cold); }
     .swatch.warm { background: var(--warm); }
+    .swatch.strong { background: #ffffff; }
+    .row.light-row { flex-wrap: wrap; }
+    .row.light-row .toggles { flex: 1 1 100%; justify-content: space-between; gap: 6px; }
+    .row.light-row .swatch { flex: 1 1 0; padding: 10px 4px; font-size: 14px; min-width: 0; }
+    #light-note { margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); min-height: 1em; }
+    #app[data-light="on"] #light-note { color: #1a1a1a; }
+    /* ---- 补光效果层：预览里能直接看到补光 ---- */
+    .fx { position: absolute; inset: 0; pointer-events: none; display: none; }
+    #stage[data-fill="on"] .fx { display: block; }
+    #app[data-state="result"] .fx { display: none !important; }
+    #fx-screen { background: var(--fill-color, #fff); mix-blend-mode: screen; opacity: var(--fill-screen, 0); }
+    #fx-soft { background: var(--fill-color, #fff); mix-blend-mode: soft-light; opacity: var(--fill-soft, 0); }
+    #fx-glow {
+      background: radial-gradient(ellipse farthest-corner at center, var(--fill-color-0, rgba(255,255,255,0)) 45%, var(--fill-color, #fff) 100%);
+      opacity: var(--fill-glow, 0);
+    }
+    #fx-frame {
+      border: var(--fill-frame, 18px) solid var(--fill-color, #fff);
+      border-radius: 22px;
+      opacity: 0.96;
+    }
+    #stage[data-fill="on"] { box-shadow: 0 0 0 3px rgba(255,255,255,0.08), 0 0 36px 6px var(--fill-glow-out, rgba(255,255,255,0.35)); }
+    #app[data-state="countdown"] #stage { --fill-frame: 44px; }
+    #app[data-state="result"] #stage { box-shadow: 0 0 0 3px rgba(255,255,255,0.08); }
+    #notice {
+      position: absolute; left: 10px; right: 10px; top: 10px;
+      z-index: 3; padding: 8px 10px; border-radius: 12px;
+      font-size: 14px; font-weight: 600; line-height: 1.45;
+      color: #fff6e8; background: rgba(18, 18, 20, 0.88);
+      pointer-events: none; text-align: center;
+    }
+    #notice[hidden] { display: none; }
     .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px #121214, 0 0 0 4px #fff; }
     input[type="range"] {
       flex: 1;
@@ -493,21 +527,30 @@
       <video id="preview" playsinline webkit-playsinline autoplay muted></video>
       <img id="photo" alt="拍好的照片">
       <div id="countdown" aria-live="assertive"></div>
+      <div class="fx" id="fx-screen"></div>
+      <div class="fx" id="fx-soft"></div>
+      <div class="fx" id="fx-glow"></div>
+      <div class="fx" id="fx-frame"></div>
+      <div id="notice" hidden></div>
       <div id="zoom-badge" hidden></div>
       <div id="zoom-hint" hidden></div>
       <div id="error" hidden></div>
     </div>
 
     <div id="controls" class="chrome">
-      <div class="row">
-        <span class="label">补光颜色</span>
-        <div class="toggles" role="group" aria-label="补光颜色">
+      <div class="row light-row">
+        <span class="label">补光</span>
+        <div class="toggles" role="group" aria-label="补光档位">
+          <button type="button" id="btn-off" class="swatch off" aria-pressed="false">关</button>
+          <button type="button" id="btn-soft" class="swatch soft" aria-pressed="false">柔光</button>
+          <button type="button" id="btn-warm" class="swatch warm" aria-pressed="false">暖光</button>
           <button type="button" id="btn-cold" class="swatch cold active" aria-pressed="true">冷白</button>
-          <button type="button" id="btn-warm" class="swatch warm" aria-pressed="false">暖黄</button>
+          <button type="button" id="btn-strong" class="swatch strong" aria-pressed="false">强光</button>
         </div>
+        <p id="light-note"></p>
       </div>
       <div class="row">
-        <label for="brightness">亮度 <span id="brightness-val">100%</span></label>
+        <label for="brightness">补光强度 <span id="brightness-val">100%</span></label>
         <input type="range" id="brightness" min="30" max="100" value="100">
       </div>
       <div class="row" id="zoom-row" hidden>
@@ -546,9 +589,15 @@
   </div>
   <canvas id="capture" hidden></canvas>
   <script>
-    const COLD = "#eef4ff";
-    const WARM = "#ffe2a8";
     const IDLE_BG = "#121214";
+    // 五档补光：关 / 柔光 / 暖光 / 冷白 / 强光。power = 对画面的影响力度，torch = 后置镜头拍照时是否开手机闪光灯
+    const FILL_LEVELS = {
+      off:    { label: "关",   color: null,      power: 0,    brightness: 100, torch: false },
+      soft:   { label: "柔光", color: "#fff1dc", power: 0.55, brightness: 55,  torch: false },
+      warm:   { label: "暖光", color: "#ffc46b", power: 0.85, brightness: 80,  torch: true },
+      cold:   { label: "冷白", color: "#e4eeff", power: 0.85, brightness: 85,  torch: true },
+      strong: { label: "强光", color: "#ffffff", power: 1,    brightness: 100, torch: true }
+    };
 
     const app = document.getElementById("app");
     const video = document.getElementById("preview");
@@ -559,12 +608,20 @@
     const btnStart = document.getElementById("btn-start");
     const btnCold = document.getElementById("btn-cold");
     const btnWarm = document.getElementById("btn-warm");
+    const btnOff = document.getElementById("btn-off");
+    const btnSoft = document.getElementById("btn-soft");
+    const btnStrong = document.getElementById("btn-strong");
+    const noticeEl = document.getElementById("notice");
+    const lightNote = document.getElementById("light-note");
     const btnSave = document.getElementById("btn-save");
     const btnRetry = document.getElementById("btn-retry");
     const brightness = document.getElementById("brightness");
     const brightnessVal = document.getElementById("brightness-val");
 
-    let colorMode = "cold";
+    let fillLevel = "cold";
+    let torchSupported = false;
+    let noticeTimer = null;
+    let lastOpenNote = "";
     let wakeLock = null;
     let objectUrl = null;
     let delaySeconds = 3;
@@ -626,18 +683,56 @@
       return "无法打开摄像头：" + ((err && err.message) || "未知错误");
     }
 
-    function lightColor() {
-      const hex = colorMode === "warm" ? WARM : COLD;
-      const t = Number(brightness.value) / 100;
+    function hexToRgb(hex) {
       const n = parseInt(hex.slice(1), 16);
-      const r = Math.round(((n >> 16) & 255) * t);
-      const g = Math.round(((n >> 8) & 255) * t);
-      const b = Math.round((n & 255) * t);
-      return "rgb(" + r + ", " + g + ", " + b + ")";
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function fillActive() {
+      return fillEnabled && fillLevel !== "off" && !!FILL_LEVELS[fillLevel].color;
+    }
+
+    // 补光对画面的力度 0~1（档位力度 × 补光强度滑杆）
+    function fillStrength() {
+      const lv = FILL_LEVELS[fillLevel];
+      return Math.max(0, Math.min(1, (Number(brightness.value) / 100) * lv.power));
+    }
+
+    function fillParams() {
+      const k = fillStrength();
+      return { screen: 0.35 * k, soft: 0.7 * k, glow: 0.55 * k };
+    }
+
+    // 屏幕补光色（整个屏幕变亮时的底色）：颜色按补光强度变暗
+    function lightColor() {
+      const lv = FILL_LEVELS[fillLevel];
+      const rgb = hexToRgb(lv.color || "#ffffff");
+      const t = Number(brightness.value) / 100;
+      return "rgb(" + rgb.map(function (c) { return Math.round(c * t); }).join(", ") + ")";
+    }
+
+    // 把补光效果同步到预览画面（颜色、提亮、边缘光、发光边框）
+    function renderFill() {
+      const lv = FILL_LEVELS[fillLevel];
+      const on = fillActive();
+      stage.setAttribute("data-fill", on ? "on" : "off");
+      if (!on) {
+        stage.style.removeProperty("--fill-color");
+        return;
+      }
+      const rgb = hexToRgb(lv.color);
+      const p = fillParams();
+      const k = fillStrength();
+      stage.style.setProperty("--fill-color", lv.color);
+      stage.style.setProperty("--fill-color-0", "rgba(" + rgb.join(",") + ",0)");
+      stage.style.setProperty("--fill-screen", String(p.screen));
+      stage.style.setProperty("--fill-soft", String(p.soft));
+      stage.style.setProperty("--fill-glow", String(p.glow));
+      stage.style.setProperty("--fill-glow-out", "rgba(" + rgb.join(",") + "," + (0.25 + 0.6 * k).toFixed(2) + ")");
     }
 
     function setLight(on) {
-      if (on) {
+      if (on && fillActive()) {
         const color = lightColor();
         app.style.setProperty("--light-color", color);
         app.style.backgroundColor = color;
@@ -647,6 +742,79 @@
         app.style.removeProperty("--light-color");
         app.setAttribute("data-light", "off");
       }
+    }
+
+    function showNotice(text, ms) {
+      noticeEl.textContent = text;
+      noticeEl.hidden = false;
+      if (noticeTimer) clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(function () { noticeEl.hidden = true; }, ms || 5000);
+    }
+
+    function updateLightNote() {
+      let text = "";
+      if (!fillActive()) {
+        text = "补光已关闭";
+      } else if (currentFacing === "environment") {
+        text = torchSupported && FILL_LEVELS[fillLevel].torch
+          ? "后置：拍照时会自动打开手机闪光灯，画面也会调亮调色"
+          : "后置：屏幕光照不到前面的人和物，这里只调画面的亮度和颜色" + (torchSupported ? "" : "（此手机网页开不了闪光灯）");
+      } else {
+        text = "前置：拍照时屏幕会亮起补光，照片里也能看到补光效果";
+      }
+      lightNote.textContent = text;
+    }
+
+    // 把补光效果画进拍出来的照片（和预览同一套算法，所见即所得）
+    function bakeFill(ctx, w, h) {
+      if (!fillActive()) return;
+      const lv = FILL_LEVELS[fillLevel];
+      const rgb = hexToRgb(lv.color);
+      const p = fillParams();
+      ctx.save();
+      ctx.fillStyle = lv.color;
+      ctx.globalCompositeOperation = "screen";
+      ctx.globalAlpha = p.screen;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "soft-light";
+      ctx.globalAlpha = p.soft;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = p.glow;
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(w / 2 * Math.SQRT2, h / 2 * Math.SQRT2);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, "rgba(" + rgb.join(",") + ",0)");
+      g.addColorStop(0.45, "rgba(" + rgb.join(",") + ",0)");
+      g.addColorStop(1, "rgba(" + rgb.join(",") + ",1)");
+      ctx.fillStyle = g;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    }
+
+    async function setTorch(on) {
+      const track = getVideoTrack();
+      if (!track || typeof track.getCapabilities !== "function") return false;
+      let caps = null;
+      try { caps = track.getCapabilities(); } catch (e) { return false; }
+      if (!caps || !caps.torch) return false;
+      try {
+        await track.applyConstraints({ advanced: [{ torch: !!on }] });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function refreshTorchSupport() {
+      const track = getVideoTrack();
+      let ok = false;
+      try {
+        const caps = track && typeof track.getCapabilities === "function" ? track.getCapabilities() : null;
+        ok = !!(caps && caps.torch);
+      } catch (e) {}
+      torchSupported = ok;
+      updateLightNote();
     }
 
     async function requestWakeLock() {
@@ -668,13 +836,27 @@
       wakeLock = null;
     }
 
-    function setColor(mode) {
-      colorMode = mode;
-      btnCold.classList.toggle("active", mode === "cold");
-      btnWarm.classList.toggle("active", mode === "warm");
-      btnCold.setAttribute("aria-pressed", mode === "cold" ? "true" : "false");
-      btnWarm.setAttribute("aria-pressed", mode === "warm" ? "true" : "false");
+    const LEVEL_BUTTONS = { off: btnOff, soft: btnSoft, warm: btnWarm, cold: btnCold, strong: btnStrong };
+
+    // 选一档补光。useDefaultBrightness=true 时，把强度滑杆调到这一档的默认值
+    function setFillLevel(level, useDefaultBrightness) {
+      if (!FILL_LEVELS[level]) level = "cold";
+      fillLevel = level;
+      Object.keys(LEVEL_BUTTONS).forEach(function (key) {
+        LEVEL_BUTTONS[key].classList.toggle("active", key === level);
+        LEVEL_BUTTONS[key].setAttribute("aria-pressed", key === level ? "true" : "false");
+      });
+      if (useDefaultBrightness && level !== "off") {
+        const v = FILL_LEVELS[level].brightness;
+        brightness.value = String(v);
+        brightnessVal.textContent = v + "%";
+      }
+      brightness.disabled = level === "off";
+      renderFill();
+      updateLightNote();
     }
+
+    function setColor(mode) { setFillLevel(mode === "warm" ? "warm" : "cold", false); }
 
     function getVideoTrack() {
       const stream = video.srcObject || currentStream;
@@ -862,45 +1044,122 @@
       updateZoomSlider(range, value);
     }
 
+    function actualFacing(stream, wanted) {
+      try {
+        const track = stream.getVideoTracks()[0];
+        const f = track && track.getSettings && track.getSettings().facingMode;
+        if (f === "user" || f === "environment") return f;
+      } catch (e) {}
+      return wanted;
+    }
+
+    function isPermissionError(err) {
+      const n = err && err.name;
+      return n === "NotAllowedError" || n === "PermissionDeniedError" || n === "SecurityError";
+    }
+
+    async function tryGetUserMedia(videoConstraints) {
+      const supported = navigator.mediaDevices.getSupportedConstraints
+        ? navigator.mediaDevices.getSupportedConstraints()
+        : {};
+      const withZoom = Object.assign({}, videoConstraints);
+      if (supported.zoom) withZoom.zoom = true;
+      try {
+        return await navigator.mediaDevices.getUserMedia({ video: withZoom, audio: false });
+      } catch (err) {
+        if (isPermissionError(err)) throw err;
+        if (withZoom.zoom) {
+          return await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+        }
+        throw err;
+      }
+    }
+
+    // 按设备列表找后置摄像头（有些手机用 facingMode 找不到，要按名字/编号选）
+    async function findRearDeviceId(excludeId) {
+      if (!navigator.mediaDevices.enumerateDevices) return null;
+      let devices = [];
+      try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (e) { return null; }
+      const cams = devices.filter(function (d) { return d.kind === "videoinput" && d.deviceId; });
+      const named = cams.filter(function (d) { return /back|rear|environment|world|后/i.test(d.label || ""); });
+      const main = named.filter(function (d) { return !/ultra|wide|tele|macro|depth|超广|广角|长焦/i.test(d.label || ""); });
+      if (main[0]) return main[0].deviceId;
+      if (named[0]) return named[0].deviceId;
+      const others = cams.filter(function (d) { return d.deviceId !== excludeId; });
+      return cams.length > 1 && others.length ? others[others.length - 1].deviceId : null;
+    }
+
     async function openCamera(facing) {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw { name: "SecurityError" };
       }
       const wanted = facing === "environment" ? "environment" : "user";
-      const videoConstraints = {
-        facingMode: { ideal: wanted },
-        width: { ideal: 1280 },
-        height: { ideal: 1280 }
-      };
-      const supported = navigator.mediaDevices.getSupportedConstraints
-        ? navigator.mediaDevices.getSupportedConstraints()
-        : {};
-      if (supported.zoom) videoConstraints.zoom = true;
-      let stream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: videoConstraints,
-          audio: false
-        });
-      } catch (err) {
-        if (videoConstraints.zoom) {
-          delete videoConstraints.zoom;
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: videoConstraints,
-            audio: false
-          });
-        } else {
-          throw err;
+      lastOpenNote = "";
+      // 关键：先把旧的摄像头彻底关掉，再开新的。
+      // 手机上同一时间只能开一个摄像头，旧的没关就开后置会失败（以前就是这个问题）。
+      const previous = currentStream;
+      currentStream = null;
+      try { video.pause(); } catch (e) {}
+      video.srcObject = null;
+      stopStream(previous);
+      if (previous) await wait(250);
+
+      const size = { width: { ideal: 1280 }, height: { ideal: 1280 } };
+      const attempts = [
+        function () { return Object.assign({ facingMode: { exact: wanted } }, size); },
+        function () { return Object.assign({ facingMode: { ideal: wanted } }, size); }
+      ];
+      let stream = null;
+      let lastErr = null;
+      for (let a = 0; a < attempts.length && !stream; a++) {
+        for (let retry = 0; retry < 2 && !stream; retry++) {
+          try {
+            stream = await tryGetUserMedia(attempts[a]());
+          } catch (err) {
+            lastErr = err;
+            if (isPermissionError(err)) throw err;
+            if (err && err.name === "NotReadableError" && retry === 0) { await wait(500); continue; }
+            break;
+          }
         }
       }
-      const previous = currentStream;
+      // 拿到的镜头方向不对（要后置却给了前置）：按设备列表再找一次
+      if (stream && wanted === "environment" && actualFacing(stream, wanted) === "user") {
+        let frontId = null;
+        try { frontId = stream.getVideoTracks()[0].getSettings().deviceId; } catch (e) {}
+        const rearId = await findRearDeviceId(frontId);
+        if (rearId) {
+          stopStream(stream);
+          await wait(250);
+          try {
+            stream = await tryGetUserMedia(Object.assign({ deviceId: { exact: rearId } }, size));
+          } catch (err) {
+            lastErr = err;
+            stream = await tryGetUserMedia(Object.assign({ facingMode: { ideal: "user" } }, size));
+            lastOpenNote = "找不到可用的后置摄像头，已继续用前置。";
+          }
+        } else {
+          lastOpenNote = "这台设备没找到后置摄像头，已继续用前置。";
+        }
+      }
+      if (!stream) {
+        if (wanted === "environment") {
+          const rearId = await findRearDeviceId(null);
+          if (rearId) {
+            try { stream = await tryGetUserMedia(Object.assign({ deviceId: { exact: rearId } }, size)); }
+            catch (err) { lastErr = err; }
+          }
+        }
+      }
+      if (!stream) throw lastErr || { name: "NotFoundError" };
+
       currentStream = stream;
       video.srcObject = stream;
       await video.play();
-      if (previous && previous !== stream) stopStream(previous);
-      setFacingUI(wanted);
+      setFacingUI(actualFacing(stream, wanted));
       errorEl.hidden = true;
       btnStart.disabled = false;
+      refreshTorchSupport();
       await wait(150);
       return stream;
     }
@@ -923,18 +1182,27 @@
         setFacingUI(facing);
         return;
       }
+      const before = currentFacing;
       btnStart.disabled = true;
       try {
         await openCamera(facing);
+        if (lastOpenNote) showNotice(lastOpenNote, 6000);
         if (activeTemplate && desiredZoom != null) {
           await applyZoomToTrack(desiredZoom, { showHint: true, badge: true });
         } else {
           await resetZoom();
         }
       } catch (err) {
-        if (video.srcObject) btnStart.disabled = false;
-        else showError(cameraErrorMessage(err));
+        // 切换失败：给出提示，并尽量回到原来的摄像头，不要留一个黑屏
+        const msg = (facing === "environment" ? "后置摄像头打不开：" : "前置摄像头打不开：") + cameraErrorMessage(err);
+        try {
+          await openCamera(before);
+          showNotice(msg + " 已回到" + (before === "user" ? "前置" : "后置") + "。", 7000);
+        } catch (err2) {
+          showError(msg);
+        }
       }
+      updateLightNote();
     }
 
     function wait(ms) {
@@ -957,6 +1225,7 @@
       }
       ctx.drawImage(video, 0, 0, w, h);
       ctx.restore();
+      bakeFill(ctx, w, h);
       if (objectUrl) {
         URL.revokeObjectURL(objectUrl);
         objectUrl = null;
@@ -988,10 +1257,14 @@
     async function startShoot() {
       if (app.getAttribute("data-state") !== "idle") return;
       btnStart.disabled = true;
-      setLight(fillEnabled);
+      setLight(true);
       app.setAttribute("data-state", "countdown");
       requestWakeLock();
+      let torchOn = false;
       try {
+        if (fillActive() && currentFacing === "environment" && FILL_LEVELS[fillLevel].torch) {
+          torchOn = await setTorch(true);
+        }
         const total = Math.max(1, Number(delaySeconds) || 3);
         for (let i = total; i >= 1; i--) {
           countdownEl.textContent = String(i);
@@ -999,9 +1272,11 @@
         }
         countdownEl.textContent = "";
         await captureFrame();
+        if (torchOn) { await setTorch(false); torchOn = false; }
         setLight(false);
         app.setAttribute("data-state", "result");
       } catch (err) {
+        if (torchOn) { await setTorch(false); torchOn = false; }
         setLight(false);
         app.setAttribute("data-state", "idle");
         showError((err && err.message) || "拍照失败，请再试一次。");
@@ -1069,14 +1344,19 @@
       const settings = tpl.settings || {};
       const light = settings.light || {};
       const color = light.color || "无";
-      if (color === "暖黄") setColor("warm");
-      else if (color === "冷白") setColor("cold");
+      if (color === "暖黄" || color === "暖光") setFillLevel("warm", true);
+      else if (color === "冷白") setFillLevel("cold", true);
+      else if (color === "柔光") setFillLevel("soft", true);
+      else if (color === "强光") setFillLevel("strong", true);
+      else setFillLevel("off", false);
       fillEnabled = color !== "无";
       if (fillEnabled && typeof light.brightness === "number") {
         const value = Math.max(30, Math.min(100, light.brightness));
         brightness.value = String(value);
         brightnessVal.textContent = value + "%";
       }
+      renderFill();
+      updateLightNote();
       delaySeconds = Math.max(1, Number(settings.delay) || 3);
       activeTemplate = tpl;
       desiredZoom = parseZoomTarget(settings);
@@ -1104,6 +1384,8 @@
       desiredZoom = null;
       delaySeconds = 3;
       fillEnabled = true;
+      if (fillLevel === "off") setFillLevel("cold", true);
+      renderFill();
       hintEl.textContent = "选好补光，点开始，3秒后自动拍照";
       btnClearTpl.hidden = true;
       hideZoomHint();
@@ -1158,10 +1440,15 @@
       }
     }
 
-    btnCold.addEventListener("click", function () { setColor("cold"); });
-    btnWarm.addEventListener("click", function () { setColor("warm"); });
+    Object.keys(LEVEL_BUTTONS).forEach(function (key) {
+      LEVEL_BUTTONS[key].addEventListener("click", function () {
+        fillEnabled = true;
+        setFillLevel(key, true);
+      });
+    });
     brightness.addEventListener("input", function () {
       brightnessVal.textContent = brightness.value + "%";
+      renderFill();
     });
     btnStart.addEventListener("click", startShoot);
     btnRetry.addEventListener("click", retake);
@@ -1192,6 +1479,7 @@
       });
     });
 
+    setFillLevel("cold", false);
     loadTemplates();
     startCamera();
   </script>
