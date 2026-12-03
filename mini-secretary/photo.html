@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff7ec"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="stylesheet" href="css/app.css"><title>照片备注 · 秘书小助手</title></head><body><main>
+<div class="top"><a class="back" href="index.html" aria-label="返回">‹</a><h1>🏷️ 照片备注</h1></div>
+<p class="hint">把「年月 + 地点 + 随行人」直接写进照片像素里，就算以后换手机、信息被清掉，字还在照片上。</p>
+<div class="card"><h2 style="margin-top:0">① 选照片</h2>
+<div class="col"><button class="btn primary full" id="pick">📷 从相册选照片（可多选）</button>
+<button class="btn full hidden" id="pickFs">💻 从电脑文件夹选（处理后可直接覆盖原图）</button></div>
+<div class="thumbs" id="thumbs" style="margin-top:12px"></div><p class="hint" id="count"></p></div>
+<div class="card"><h2 style="margin-top:0">② 输入一次，全部照片都用</h2>
+<label class="f" for="ym">年月</label><input type="month" id="ym">
+<label class="row" style="margin-top:8px;font-size:16px"><input type="checkbox" id="ownDate" style="width:22px;height:22px"> 每张照片用它自己的拍摄年月（读取照片信息）</label>
+<label class="f" for="place">地点</label><input type="text" id="place" placeholder="例如：温哥华 斯坦利公园">
+<label class="f" for="who">随行人</label><input type="text" id="who" placeholder="例如：妈妈、Mia">
+<label class="f" for="note">补充一句（可选）</label><input type="text" id="note" placeholder="例如：Mia 第一次看海">
+</div>
+<div class="card"><h2 style="margin-top:0">③ 样式</h2>
+<label class="f">位置</label><div class="seg" data-k="pos"><button data-v="bl" class="on">左下</button><button data-v="bc">底部居中</button><button data-v="br">右下</button><button data-v="tl">左上</button><button data-v="tr">右上</button></div>
+<label class="f">字号</label><div class="seg" data-k="size"><button data-v="s">小</button><button data-v="m" class="on">中</button><button data-v="l">大</button></div>
+<label class="f">颜色</label><div class="seg" data-k="style"><button data-v="white" class="on">白字+阴影</button><button data-v="yellow">黄字+阴影</button><button data-v="black">黑字+白边</button><button data-v="band">半透明底条</button></div>
+<h2>预览</h2><canvas class="preview" id="preview" width="10" height="10"></canvas><p class="hint" id="pvHint">选好照片后这里显示效果（点上面缩略图可以换一张预览）。</p>
+</div>
+<button class="btn primary full" id="go" disabled>✅ 写入全部照片</button>
+<p class="hint">说明：网页没法直接改手机相册里的原图。处理后用「分享 → 存储图像」存回相册（新照片会保留原拍摄日期），再把旧的删掉即可；电脑版 Chrome / Edge 可以直接覆盖原文件。</p>
+<footer>🔒 所有处理都在你的设备上完成，文件不会上传。</footer>
+</main><script src="js/common.js"></script><script src="js/photo.js"></script></body></html>

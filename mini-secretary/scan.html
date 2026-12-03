@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff7ec"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="stylesheet" href="css/app.css"><title>文档扫描 · 秘书小助手</title></head><body><main>
+<div class="top"><a class="back" href="index.html" aria-label="返回">‹</a><h1>📑 文档扫描</h1></div>
+<p class="hint">拍文件 → 自动找四个角拉正 → 去阴影、背景变白 → 多页一起存成 PDF 或 Word。</p>
+<div class="col"><button class="btn primary full" id="cam">📷 拍一页</button><button class="btn full" id="pick">🖼️ 从相册选（可多页）</button></div>
+<div class="card"><label class="f" style="margin-top:0">效果</label><div class="seg" data-k="mode"><button data-v="color" class="on">彩色去阴影</button><button data-v="bw">黑白文件</button><button data-v="gray">灰度</button><button data-v="none">原色</button></div>
+<label class="row" style="margin-top:10px;font-size:16px"><input type="checkbox" id="finger" checked style="width:22px;height:22px"> 去掉页边的手指 <span class="badge">实验</span></label></div>
+<div id="pagesCard" class="card hidden"><h2 style="margin-top:0">页面（<span id="pc">0</span>）</h2><div class="thumbs" id="thumbs"></div>
+<h2>预览</h2><canvas class="preview" id="preview" width="10" height="10"></canvas>
+<div class="row" style="margin-top:8px"><button class="btn small" id="corner">📐 调整四个角</button><button class="btn small" id="rot">🔄 旋转</button><button class="btn small" id="cmp">👀 看原图</button></div></div>
+<div class="col"><button class="btn primary full" id="pdf" disabled>📄 存成 PDF</button><button class="btn full" id="docx" disabled>📝 存成 Word（.docx）</button><button class="btn full" id="jpg" disabled>🖼️ 存成图片</button></div>
+<p class="hint">Word 里每页是一张扫描图片（基础版暂不做文字识别）。</p>
+<footer>🔒 所有处理都在你的设备上完成，文件不会上传。</footer>
+</main><script src="js/common.js"></script><script src="js/quadedit.js"></script><script src="js/cv.js"></script><script src="vendor/pdf-lib.min.js"></script><script src="js/scan.js"></script></body></html>

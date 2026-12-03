@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff7ec"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="stylesheet" href="css/app.css"><title>表格拍照填写 · 秘书小助手</title></head><body><main>
+<div class="top"><a class="back" href="index.html" aria-label="返回">‹</a><h1>📝 表格拍照填写</h1></div>
+<div id="start" class="card"><p class="hint" style="margin-top:0">别人发来的表格照片、或者自己拍的纸质表，直接在上面填字、签名，生成填好的图片或 PDF，不用买 PDF 编辑器。</p>
+<div class="col"><button class="btn primary full" id="cam">📷 拍表格</button><button class="btn full" id="pick">🖼️ 从相册 / 文件选表格图片</button></div></div>
+<div id="work" class="hidden">
+<div class="row" style="margin-bottom:8px"><button class="btn small" id="straight">📐 拉正</button><button class="btn small" id="cells">🔲 找格子</button><button class="btn small on" id="showCells">格子框：显示</button><button class="btn small" id="sig">✍️ 签名</button><button class="btn small" id="undo">↩️ 撤销</button></div>
+<div class="row" style="margin-bottom:8px"><span class="hint">字色</span><div class="seg" data-k="color"><button data-v="#111" class="on">黑</button><button data-v="#1a3fb0">蓝</button><button data-v="#b01a1a">红</button></div></div>
+<p class="hint" id="tip">点一个格子就能往里写字；点空白处也能写。拖动可以移动已经写的字或签名，拖右下角小方块可以改大小。</p>
+<div class="stage" id="stage"><canvas id="cv"></canvas></div>
+<div class="row hidden" id="selbar" style="margin-top:8px"><span class="hint">已选中：</span><button class="btn small" id="sEdit">改字</button><button class="btn small" id="sBig">放大</button><button class="btn small" id="sSmall">缩小</button><button class="btn small danger" id="sDel">删除</button></div>
+<div class="col" style="margin-top:12px"><button class="btn primary full" id="export">💾 生成填好的表格（图片 / PDF）</button><button class="btn full" id="toPdf">📄 转成 PDF 去阅读器继续标注</button><button class="btn full" id="restart">换一张表格</button></div>
+</div>
+<footer>🔒 所有处理都在你的设备上完成，文件不会上传。</footer>
+</main><script src="js/common.js"></script><script src="js/sigpad.js"></script><script src="js/quadedit.js"></script><script src="js/cv.js"></script><script src="vendor/pdf-lib.min.js"></script><script src="js/form.js"></script></body></html>

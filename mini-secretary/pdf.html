@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff7ec"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="stylesheet" href="css/app.css"><title>PDF 阅读器 · 秘书小助手</title></head><body><main>
+<div class="top"><a class="back" href="index.html" aria-label="返回">‹</a><h1>📄 PDF 阅读器</h1></div>
+<div id="start" class="card"><p class="hint" style="margin-top:0">打开就看，能写字、画重点、签名，再存成新的 PDF。没有订阅，不用登录。</p>
+<div class="col"><button class="btn primary full" id="open">📂 打开 PDF</button><button class="btn full" id="img2pdf">🖼️ 图片转 PDF</button></div></div>
+<div id="work" class="hidden">
+<div class="pdfbar">
+<button class="btn small" id="prev" aria-label="上一页">◀</button><span id="pn" style="font-weight:700;min-width:64px;text-align:center">1 / 1</span><button class="btn small" id="next" aria-label="下一页">▶</button>
+<button class="btn small" id="zout" aria-label="缩小">－</button><button class="btn small" id="zin" aria-label="放大">＋</button>
+</div>
+<div class="seg" id="tools" style="margin-bottom:8px"><button data-t="pan" class="on">👆 浏览</button><button data-t="pen">✏️ 笔</button><button data-t="hl">🖍️ 高亮</button><button data-t="text">🔤 文字</button><button data-t="sig">✍️ 签名</button><button data-t="move">✋ 移动</button></div>
+<div class="row" style="margin-bottom:8px"><div class="seg grow" id="colors"><button data-v="#d11" class="on">红</button><button data-v="#1a3fb0">蓝</button><button data-v="#111">黑</button></div><button class="btn small" id="undo">↩️ 撤销</button><button class="btn small danger" id="del">🗑️ 删选中</button></div>
+<div class="pdfview pan" id="view"><div class="pdfpage" id="page"><canvas id="pc"></canvas><canvas id="oc" class="ov"></canvas></div></div>
+<p class="hint" id="tip">「浏览」模式可以上下滑动；选「笔 / 高亮」在页面上画，「文字」「签名」点一下放到那里，「移动」可以拖动文字和签名。</p>
+<div class="col" style="margin-top:10px"><button class="btn primary full" id="save">💾 保存带标注的 PDF</button>
+<div class="row"><button class="btn grow" id="toImg">PDF 转图片</button><button class="btn grow" id="toForm">这一页拿去填表</button></div>
+<div class="row"><button class="btn grow" id="open2">打开别的 PDF</button><button class="btn grow" id="img2pdf2">图片转 PDF</button></div></div>
+</div>
+<footer>🔒 所有处理都在你的设备上完成，文件不会上传。</footer>
+</main><script src="js/common.js"></script><script src="js/sigpad.js"></script><script src="vendor/pdf-lib.min.js"></script><script type="module" src="js/pdf.js"></script></body></html>
