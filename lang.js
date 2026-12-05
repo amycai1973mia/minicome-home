@@ -5,7 +5,6 @@
     zh: {
       pageTitle: "Amy 的小站 · Minicome",
       aboutPageTitle: "关于我 · Minicome",
-      preview: "预览稿 · 尚未上线",
       siteTitle: "Amy 的小站",
       subtitle: "点下面的卡片就能进入",
       aboutTitle: "关于我",
@@ -21,7 +20,6 @@
       feedbackTitle: "留言反馈",
       feedbackSub: "进入拼图后点「设置 → 反馈/讨论」",
       aboutHeading: "关于我",
-      draftLabel: "草案",
       aboutP1: "我是 Amy Cai，住在温哥华地区，是一位独立开发者。",
       aboutP2: "我以 Minicome Ltd. 的名义，做面向家庭的实用小工具，日常会用 AI 工具（包括 Grok）一起开发。",
       aboutP3: "欢迎试玩。有想法，可以通过「留言反馈」告诉我。",
@@ -30,7 +28,6 @@
     en: {
       pageTitle: "Amy's Site · Minicome",
       aboutPageTitle: "About Me · Minicome",
-      preview: "Preview — not published yet",
       siteTitle: "Amy's Site",
       subtitle: "Tap a card to open it",
       aboutTitle: "About Me",
@@ -46,7 +43,6 @@
       feedbackTitle: "Feedback",
       feedbackSub: "In the puzzle app, go to Settings → Feedback",
       aboutHeading: "About Me",
-      draftLabel: "Draft",
       aboutP1: "I'm Amy Cai, an independent builder in the Vancouver area.",
       aboutP2: "I publish family-friendly consumer web apps under Minicome Ltd., and I build with AI tools, including Grok.",
       aboutP3: "You're welcome to try the apps and share your thoughts in Feedback.",

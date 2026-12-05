@@ -89,24 +89,12 @@ body {
   background-size: 100% 100%;
 }
 
-.preview-banner,
 .top,
 main,
 footer {
   position: relative;
   z-index: 1;
 }
-
-.preview-banner {
-  text-align: center;
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  color: var(--gold);
-  background: rgba(232, 213, 163, 0.12);
-  border-bottom: 1px solid rgba(232, 213, 163, 0.28);
-  padding: 8px 12px;
-}
-
 .top {
   max-width: 560px;
   margin: 0 auto;
@@ -246,23 +234,6 @@ a.btn small {
 
 .card p { margin: 0 0 12px; }
 .card p:last-child { margin-bottom: 0; }
-
-.draft-label {
-  margin: 0 0 14px !important;
-}
-
-.draft-label span {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #1a1408;
-  background: var(--gold);
-  border-radius: 999px;
-  padding: 3px 9px;
-}
-
 footer {
   text-align: center;
   color: var(--muted);
