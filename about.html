@@ -1,7 +1,45 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>关于我</title><link rel="stylesheet" href="style.css"></head><body><main>
-<h1>👤 关于我</h1><div class="card">
-<!-- 可随时修改下面的文字 -->
-<p>你好，我是 <b>Amy Cai</b>，住在温哥华地区。</p>
-<p>我喜欢和家人一起拍照、做些好玩又实用的小工具：家庭照片拼图、Costco 小票助手、数字油画……</p>
-<p>欢迎试玩，有意见请到「留言反馈」告诉我！</p></div>
-<a class="btn" href="index.html"><span class="ic">🏠</span><span>回到首页</span></a></main></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>关于我 · Minicome</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-title-key="aboutPageTitle">
+  <div class="sky" aria-hidden="true">
+    <div class="nebula"></div>
+    <div class="stars"></div>
+  </div>
+
+  <div class="preview-banner" data-i18n="preview">预览稿 · 尚未上线</div>
+
+  <header class="top">
+    <div class="brand">
+      <p class="company">Minicome</p>
+      <h1 data-i18n="aboutHeading">关于我</h1>
+    </div>
+    <div class="lang-toggle" role="group" aria-label="Language">
+      <button type="button" data-set-lang="zh" aria-pressed="true">中</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <p class="draft-label"><span data-i18n="draftLabel">草案</span></p>
+      <p data-i18n="aboutP1">我是 Amy Cai，住在温哥华地区，是一位独立开发者。</p>
+      <p data-i18n="aboutP2">我以 Minicome Ltd. 的名义，做面向家庭的实用小工具，日常会用 AI 工具（包括 Grok）一起开发。</p>
+      <p data-i18n="aboutP3">欢迎试玩。有想法，可以通过「留言反馈」告诉我。</p>
+    </div>
+
+    <a class="btn" href="index.html">
+      <span class="ic">🏠</span>
+      <span data-i18n="backHome">回到首页</span>
+    </a>
+  </main>
+
+  <footer>© 2026 Minicome Ltd.</footer>
+  <script src="lang.js"></script>
+</body>
+</html>
