@@ -1,4 +1,7 @@
-# minicome-home — Amy 个人主页 第1版
-静态门户：index.html（5个大按钮）、about.html（简介，可直接改文字）、paint/（数字油画副本，来自 paint-by-number-mvp）。
-预览：`cd /workspace/minicome-home && python3 -m http.server 8090` → http://localhost:8090
-未发布；未改 DNS / minicome.com。发布时可推到 GitHub Pages 仓库，再绑定 www.minicome.com。
+# minicome-home
+
+2026-12-06 起网站暂时只显示「建设中」页（index.html + 404.html，noindex）。
+完整旧站备份：分支 `backup/site-2026-12-06`、标签 `site-before-construction-2026-12-06`（commit 76713e6）。
+mini-secretary/sw.js、xianban/sw.js 是注销旧离线缓存用的，恢复时会被旧文件覆盖。
+
+恢复：git checkout main && git checkout site-before-construction-2026-12-06 -- . && git rm -q 404.html robots.txt && git commit -m "Restore site" && git push
