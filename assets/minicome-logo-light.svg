@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 138 594 300" width="1188" height="600">
+  <defs>
+    <linearGradient id="skyGrad" x1="20%" y1="10%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#56CCF2"/>
+      <stop offset="55%" stop-color="#2FB5FF"/>
+      <stop offset="100%" stop-color="#1890FF"/>
+    </linearGradient>
+  </defs>
+  
+  <g>
+    <path d="M 318 148
+             C 404 148, 460 184, 460 236
+             C 460 288, 402 324, 314 324
+             C 226 324, 172 288, 172 238
+             C 172 184, 232 148, 318 148 Z"
+          fill="url(#skyGrad)"/>
+    <rect x="293" y="252" width="22" height="46" rx="11" fill="#FFFFFF"/>
+    <rect x="377" y="252" width="22" height="46" rx="11" fill="#FFFFFF"/>
+  </g>
+  <g fill="none" stroke="#1E293B" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 210 418 L 210 366 A 18 18 0 0 1 246 366 L 246 418 M 246 366 A 18 18 0 0 1 282 366 L 282 418"/>
+    <path d="M 304 350 L 304 418"/>
+    <path d="M 326 418 L 326 368 A 20 20 0 0 1 366 368 L 366 418"/>
+    <path d="M 388 350 L 388 418"/>
+    <path d="M 468 360 A 34 34 0 1 0 468 408"/>
+    <circle cx="522" cy="384" r="34"/>
+    <path d="M 578 418 L 578 366 A 18 18 0 0 1 614 366 L 614 418 M 614 366 A 18 18 0 0 1 650 366 L 650 418"/>
+    <path d="M 672 384 L 740 384 A 34 34 0 1 0 730 408"/>
+  </g>
+</svg>

@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Minicome Technologies Ltd. — Practical apps and digital products for everyday life. British Columbia, Canada.">
 <title>Minicome Technologies Ltd. · Practical apps and digital products for everyday life</title>
+<link rel="icon" type="image/svg+xml" href="assets/minicome-favicon.svg">
+<link rel="icon" type="image/png" href="assets/minicome-favicon.png">
+<link rel="apple-touch-icon" href="assets/minicome-favicon.png">
 <style>
 :root{
   --navy-900:#050814; --navy-800:#07101f; --navy-700:#0b1733; --navy-600:#12224a;
@@ -31,6 +34,10 @@ section{scroll-margin-top:84px}
 .header .wrap{display:flex;align-items:center;gap:20px;height:72px}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
 .brand svg{width:38px;height:38px;flex:none}
+.brand-logo{height:56px;width:auto;flex:none}
+.brand-sub{font-size:12.5px;color:#aebbd8;letter-spacing:.03em;white-space:nowrap;padding-left:14px;border-left:1px solid rgba(255,255,255,.16);line-height:1.2}
+.footer .brand-logo{height:68px}
+.footer .brand-sub{font-size:13px;color:#9fadcb}
 .brand-name{display:flex;flex-direction:column;line-height:1.15}
 .brand-name b{font-size:19px;letter-spacing:.02em;color:#fff;font-weight:650}
 .brand-name span{font-size:11.5px;color:#aebbd8;letter-spacing:.01em;white-space:nowrap}
@@ -187,7 +194,8 @@ section{scroll-margin-top:84px}
   .wrap{padding:0 18px}
   .header .wrap{gap:10px;height:64px}
   .nav{top:64px}
-  .brand svg{width:34px;height:34px}
+  .brand-logo{height:46px}
+  .header .brand-sub{display:none}
   .brand-name b{font-size:17px}
   .brand-name span{font-size:10.5px}
   section{scroll-margin-top:76px}
@@ -211,13 +219,8 @@ section{scroll-margin-top:84px}
 <header class="header">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Minicome Technologies Ltd.">
-      <svg viewBox="0 0 48 48" aria-hidden="true">
-        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d3470"/><stop offset="1" stop-color="#0b1733"/></linearGradient></defs>
-        <rect x="1" y="1" width="46" height="46" rx="13" fill="url(#lg)" stroke="rgba(232,213,163,.45)"/>
-        <path d="M12 34V15l12 11 12-11v19" fill="none" stroke="#e8d5a3" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="24" cy="26" r="2.4" fill="#fff"/>
-      </svg>
-      <span class="brand-name"><b>Minicome</b><span>Minicome Technologies Ltd.</span></span>
+      <img class="brand-logo" src="assets/minicome-logo-dark.svg" alt="Minicome" width="111" height="56">
+      <span class="brand-sub">Minicome Technologies Ltd.</span>
     </a>
     <nav class="nav" id="nav" aria-label="Main">
       <a href="#about" data-i18n="nav.about">About</a>
@@ -468,13 +471,9 @@ section{scroll-margin-top:84px}
   <div class="wrap">
     <div class="footer-top">
       <div>
-        <div class="brand">
-          <svg viewBox="0 0 48 48" aria-hidden="true" width="38" height="38">
-            <rect x="1" y="1" width="46" height="46" rx="13" fill="#0b1733" stroke="rgba(232,213,163,.45)"/>
-            <path d="M12 34V15l12 11 12-11v19" fill="none" stroke="#e8d5a3" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="24" cy="26" r="2.4" fill="#fff"/>
-          </svg>
-          <span class="brand-name"><b>Minicome</b><span>Minicome Technologies Ltd.</span></span>
+        <div class="brand" aria-label="Minicome Technologies Ltd.">
+          <img class="brand-logo" src="assets/minicome-logo-dark.svg" alt="Minicome" width="135" height="68">
+          <span class="brand-sub">Minicome Technologies Ltd.</span>
         </div>
         <p class="footer-desc" data-i18n="footer.desc">Practical apps and digital products for everyday life.</p>
       </div>

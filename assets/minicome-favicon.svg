@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="156 80 320 320" width="512" height="512">
+  <defs>
+    <linearGradient id="skyGrad" x1="20%" y1="10%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#56CCF2"/>
+      <stop offset="55%" stop-color="#2FB5FF"/>
+      <stop offset="100%" stop-color="#1890FF"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <path d="M 318 148
+             C 404 148, 460 184, 460 236
+             C 460 288, 402 324, 314 324
+             C 226 324, 172 288, 172 238
+             C 172 184, 232 148, 318 148 Z"
+          fill="url(#skyGrad)"/>
+    <rect x="293" y="252" width="22" height="46" rx="11" fill="#FFFFFF"/>
+    <rect x="377" y="252" width="22" height="46" rx="11" fill="#FFFFFF"/>
+  </g>
+</svg>
