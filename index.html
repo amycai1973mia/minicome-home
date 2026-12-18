@@ -133,6 +133,14 @@ section{scroll-margin-top:84px}
 .platforms span{font-size:12px;font-weight:600;color:#475569;background:#f1f4f9;border:1px solid #e4e9f1;padding:2px 9px;border-radius:999px}
 .product h3{margin:0 0 8px;font-size:19px;color:var(--ink)}
 .product p{margin:0;font-size:15px;color:var(--muted)}
+.status.status-live{background:#22c55e;color:#fff;box-shadow:0 0 0 3px rgba(34,197,94,.25)}
+.status.status-live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px}
+.product-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:18px}
+.product-cta a{display:inline-flex;align-items:center;justify-content:center;padding:9px 16px;border-radius:10px;font-size:14.5px;font-weight:600;white-space:nowrap;transition:background .2s,border-color .2s}
+.product-cta .pc-primary{background:#16a34a;color:#fff}
+.product-cta .pc-primary:hover{background:#15803d}
+.product-cta .pc-secondary{border:1px solid #cbd5e1;color:#1e293b;background:#fff}
+.product-cta .pc-secondary:hover{border-color:#16a34a;color:#15803d}
 
 /* Values */
 .value{text-align:left;padding:26px 22px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
@@ -375,20 +383,24 @@ section{scroll-margin-top:84px}
     <div class="wrap">
       <div class="sec-head">
         <span class="eyebrow" data-i18n="products.eyebrow">Products</span>
-        <h2 data-i18n="products.title">Products in the works</h2>
-        <p data-i18n="products.sub">Upcoming Minicome products, currently in development.</p>
+        <h2 data-i18n="products.title">Our products</h2>
+        <p data-i18n="products.sub">Family Photo Puzzle is live now, with more everyday products in development.</p>
       </div>
       <div class="grid-3">
         <article class="card product">
           <div class="cover cover-a">
             <span class="ring"></span><span class="ring r2"></span>
-            <span class="status" data-i18n="products.soon">Coming Soon</span>
+            <span class="status status-live" data-i18n="products.live">Live</span>
             <div class="app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.3"/><path d="M2.8 19c.5-3.2 2.6-5 5.2-5s4.7 1.8 5.2 5"/><path d="M14.6 14.6c2.6-.3 5.3 1.2 5.9 4.4"/></svg></div>
           </div>
           <div class="body">
-            <div class="platforms"><span>iOS</span><span>Android</span><span>Web</span></div>
-            <h3 data-i18n="products.p1t">Family Interactive App</h3>
-            <p data-i18n="products.p1d">Playful, educational experiences for families and parents with children.</p>
+            <div class="platforms"><span>Web</span><span>Mobile</span></div>
+            <h3 data-i18n="products.p1t">Family Photo Puzzle</h3>
+            <p data-i18n="products.p1d">Turn your own family photos into interactive jigsaw puzzles — playable right in the browser, guest mode supported.</p>
+            <div class="product-cta">
+              <a class="pc-primary" href="https://amycai1973mia.github.io/photo-puzzle/" target="_blank" rel="noopener" data-i18n="products.play">Play Now</a>
+              <a class="pc-secondary" href="https://amycai1973mia.github.io/photo-puzzle/?guest=1" target="_blank" rel="noopener" data-i18n="products.guest">Guest Mode</a>
+            </div>
           </div>
         </article>
         <article class="card product">
@@ -516,9 +528,9 @@ section{scroll-margin-top:84px}
       "focus.c1t":"App Development & Growth","focus.c1d":"Designing, building and promoting iOS, Android and Web applications.",
       "focus.c2t":"Data & Digital Products","focus.c2d":"Lightweight data tools and digital content products that make information easy to use.",
       "focus.c3t":"Everyday Life Solutions","focus.c3d":"Practical tools for everyday pain points around family, shopping and productivity.",
-      "products.eyebrow":"Products","products.title":"Products in the works","products.sub":"Upcoming Minicome products, currently in development.",
-      "products.soon":"Coming Soon","products.dev":"In Development",
-      "products.p1t":"Family Interactive App","products.p1d":"Playful, educational experiences for families and parents with children.",
+      "products.eyebrow":"Products","products.title":"Our products","products.sub":"Family Photo Puzzle is live now, with more everyday products in development.",
+      "products.soon":"Coming Soon","products.dev":"In Development","products.live":"Live","products.play":"Play Now","products.guest":"Guest Mode",
+      "products.p1t":"Family Photo Puzzle","products.p1d":"Turn your own family photos into interactive jigsaw puzzles — playable right in the browser, guest mode supported.",
       "products.p2t":"Everyday Shopping & Price Helper","products.p2d":"Helps you keep receipts, track prices and save money on everyday purchases.",
       "products.p3t":"Lightweight Everyday Utilities","products.p3d":"Small, handy tools that simplify everyday organizing and record-keeping.",
       "values.eyebrow":"Our Principles","values.title":"What guides everything we build",
@@ -550,9 +562,9 @@ section{scroll-margin-top:84px}
       "focus.c1t":"App 研发与推广","focus.c1d":"iOS / Android / Web 应用制作与推广。",
       "focus.c2t":"数据与数字产品","focus.c2d":"轻量级数据工具与数字内容产品，让信息更易使用。",
       "focus.c3t":"日常生活场景方案","focus.c3d":"围绕家庭、消费、效率等日常痛点的实用工具。",
-      "products.eyebrow":"产品","products.title":"产品展示","products.sub":"Minicome 即将推出的产品，目前正在开发中。",
-      "products.soon":"即将上线","products.dev":"开发中",
-      "products.p1t":"家庭互动类 App","products.p1d":"寓教于乐的家庭与亲子互动体验。",
+      "products.eyebrow":"产品","products.title":"产品展示","products.sub":"家庭照片拼图已正式上线，更多日常实用产品正在开发中。",
+      "products.soon":"即将上线","products.dev":"开发中","products.live":"已上线","products.play":"立即体验","products.guest":"游客试玩",
+      "products.p1t":"家庭照片拼图","products.p1d":"用自己的家庭照片做互动拼图，浏览器打开就能玩，支持游客直接试玩。",
       "products.p2t":"日常消费 / 价格助手","products.p2d":"帮用户记录小票、追踪价格与省钱。",
       "products.p3t":"轻量生活效率工具","products.p3d":"简化日常整理与记录的实用小工具。",
       "values.eyebrow":"品牌理念","values.title":"我们坚持的理念",
