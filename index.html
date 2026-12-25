@@ -220,6 +220,34 @@ section{scroll-margin-top:84px}
   .footer-top{flex-direction:column}
   .card{padding:24px 22px}
 }
+
+/* Product groups + locked upcoming products */
+.group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px}
+.group-head h3{margin:0;font-size:20px;color:var(--ink);display:flex;align-items:center;gap:10px}
+.group-head h3::before{content:"";width:4px;height:20px;border-radius:2px;background:var(--blue)}
+.upcoming{margin-top:48px}
+.upcoming .group-head h3::before{background:var(--gold)}
+.lock-btn{min-height:40px;padding:8px 16px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font-size:14.5px;font-weight:600}
+.lock-btn:hover{border-color:var(--blue);color:var(--blue)}
+[hidden]{display:none!important}
+.lock-card{display:flex;align-items:flex-start;gap:18px;max-width:640px}
+.lock-ico{flex:none;width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--navy-700);color:var(--gold-2)}
+.lock-ico svg{width:26px;height:26px}
+.lock-main{flex:1;min-width:0}
+.lock-hint{margin:0 0 14px;font-size:15.5px;color:var(--muted)}
+.lock-form{display:flex;gap:10px;flex-wrap:wrap}
+.lock-form input{flex:1 1 200px;min-width:0;min-height:46px;padding:10px 14px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:16px;color:var(--ink);background:#fff}
+.lock-form input:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.lock-form input[aria-invalid="true"]{border-color:#dc2626}
+.lock-submit{min-height:46px;padding:10px 22px;border:0;border-radius:10px;font-weight:650}
+.lock-submit[disabled]{opacity:.6;cursor:progress}
+.lock-error{margin:10px 0 0;font-size:14.5px;color:#b91c1c;font-weight:600}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (max-width: 560px){
+  .lock-card{flex-direction:column;gap:14px;padding:22px 18px}
+  .lock-form input,.lock-submit{flex:1 1 100%}
+  .upcoming{margin-top:36px}
+}
 </style>
 </head>
 <body>
@@ -386,7 +414,10 @@ section{scroll-margin-top:84px}
         <h2 data-i18n="products.title">Our products</h2>
         <p data-i18n="products.sub">Family Photo Puzzle is live now, with more everyday products in development.</p>
       </div>
-      <div class="grid-3">
+      <div class="group-head live-head">
+        <h3 data-i18n="products.liveTitle">Live Products</h3>
+      </div>
+      <div class="grid-3 live-grid" id="liveProducts">
         <article class="card product">
           <div class="cover cover-a">
             <span class="ring"></span><span class="ring r2"></span>
@@ -403,30 +434,26 @@ section{scroll-margin-top:84px}
             </div>
           </div>
         </article>
-        <article class="card product">
-          <div class="cover cover-b">
-            <span class="ring"></span><span class="ring r2"></span>
-            <span class="status" data-i18n="products.dev">In Development</span>
-            <div class="app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21V3z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></div>
+      </div>
+
+      <div class="upcoming" id="upcoming">
+        <div class="group-head">
+          <h3 data-i18n="products.upcomingTitle">Upcoming Products</h3>
+          <button type="button" class="lock-btn" id="lockBtn" hidden data-i18n="lock.lock">Lock</button>
+        </div>
+        <div class="card lock-card" id="lockCard">
+          <div class="lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2"/></svg></div>
+          <div class="lock-main">
+            <p class="lock-hint" id="lockHint" data-i18n="lock.hint">Upcoming products are password protected. Enter the password to view them.</p>
+            <form class="lock-form" id="unlockForm" autocomplete="off" novalidate>
+              <label class="sr-only" for="lockPw" data-i18n="lock.label">Password</label>
+              <input id="lockPw" name="password" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="lockError" data-i18n-placeholder="lock.placeholder" placeholder="Password">
+              <button type="submit" class="btn btn-primary lock-submit" id="unlockBtn" data-i18n="lock.unlock">Unlock</button>
+            </form>
+            <p class="lock-error" id="lockError" role="alert" aria-live="polite" hidden></p>
           </div>
-          <div class="body">
-            <div class="platforms"><span>iOS</span><span>Android</span><span>Web</span></div>
-            <h3 data-i18n="products.p2t">Everyday Shopping &amp; Price Helper</h3>
-            <p data-i18n="products.p2d">Helps you keep receipts, track prices and save money on everyday purchases.</p>
-          </div>
-        </article>
-        <article class="card product">
-          <div class="cover cover-c">
-            <span class="ring"></span><span class="ring r2"></span>
-            <span class="status" data-i18n="products.soon">Coming Soon</span>
-            <div class="app-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m7.5 9 1.5 1.5L11.5 8M13.5 9.5h3M7.5 15l1.5 1.5 2.5-2.5M13.5 15.5h3"/></svg></div>
-          </div>
-          <div class="body">
-            <div class="platforms"><span>iOS</span><span>Android</span><span>Web</span></div>
-            <h3 data-i18n="products.p3t">Lightweight Everyday Utilities</h3>
-            <p data-i18n="products.p3d">Small, handy tools that simplify everyday organizing and record-keeping.</p>
-          </div>
-        </article>
+        </div>
+        <div class="grid-3" id="upcomingGrid" hidden></div>
       </div>
     </div>
   </section>
@@ -529,10 +556,8 @@ section{scroll-margin-top:84px}
       "focus.c2t":"Data & Digital Products","focus.c2d":"Lightweight data tools and digital content products that make information easy to use.",
       "focus.c3t":"Everyday Life Solutions","focus.c3d":"Practical tools for everyday pain points around family, shopping and productivity.",
       "products.eyebrow":"Products","products.title":"Our products","products.sub":"Family Photo Puzzle is live now, with more everyday products in development.",
-      "products.soon":"Coming Soon","products.dev":"In Development","products.live":"Live","products.play":"Play Now","products.guest":"Guest Mode",
+      "products.live":"Live","products.liveTitle":"Live Products","products.upcomingTitle":"Upcoming Products","lock.hint":"Upcoming products are password protected. Enter the password to view them.","lock.label":"Password","lock.placeholder":"Password","lock.unlock":"Unlock","lock.working":"Unlocking…","lock.lock":"Lock","lock.wrong":"Incorrect password. Please try again.","lock.unsupported":"This browser cannot unlock this section. Please use an up-to-date browser over HTTPS.","products.play":"Play Now","products.guest":"Guest Mode",
       "products.p1t":"Family Photo Puzzle","products.p1d":"Turn your own family photos into interactive jigsaw puzzles — playable right in the browser, guest mode supported.",
-      "products.p2t":"Everyday Shopping & Price Helper","products.p2d":"Helps you keep receipts, track prices and save money on everyday purchases.",
-      "products.p3t":"Lightweight Everyday Utilities","products.p3d":"Small, handy tools that simplify everyday organizing and record-keeping.",
       "values.eyebrow":"Our Principles","values.title":"What guides everything we build",
       "values.v1t":"Practical First","values.v1d":"Every feature should solve a real problem.",
       "values.v2t":"Privacy-Friendly","values.v2d":"Respecting your data and keeping collection to a minimum.",
@@ -563,10 +588,8 @@ section{scroll-margin-top:84px}
       "focus.c2t":"数据与数字产品","focus.c2d":"轻量级数据工具与数字内容产品，让信息更易使用。",
       "focus.c3t":"日常生活场景方案","focus.c3d":"围绕家庭、消费、效率等日常痛点的实用工具。",
       "products.eyebrow":"产品","products.title":"产品展示","products.sub":"家庭照片拼图已正式上线，更多日常实用产品正在开发中。",
-      "products.soon":"即将上线","products.dev":"开发中","products.live":"已上线","products.play":"立即体验","products.guest":"游客试玩",
+      "products.live":"已上线","products.liveTitle":"已上线产品","products.upcomingTitle":"待开发产品","lock.hint":"待开发产品已加密保护，请输入密码查看。","lock.label":"密码","lock.placeholder":"请输入密码","lock.unlock":"解锁","lock.working":"正在解锁…","lock.lock":"锁定","lock.wrong":"密码不正确，请重试。","lock.unsupported":"当前浏览器无法解锁此区域，请使用较新的浏览器并通过 HTTPS 访问。","products.play":"立即体验","products.guest":"游客试玩",
       "products.p1t":"家庭照片拼图","products.p1d":"用自己的家庭照片做互动拼图，浏览器打开就能玩，支持游客直接试玩。",
-      "products.p2t":"日常消费 / 价格助手","products.p2d":"帮用户记录小票、追踪价格与省钱。",
-      "products.p3t":"轻量生活效率工具","products.p3d":"简化日常整理与记录的实用小工具。",
       "values.eyebrow":"品牌理念","values.title":"我们坚持的理念",
       "values.v1t":"实用至上","values.v1d":"每一个功能都要解决真实的问题。",
       "values.v2t":"隐私友好","values.v2d":"尊重用户数据，尽量减少数据收集。",
@@ -597,6 +620,11 @@ section{scroll-margin-top:84px}
     document.getElementById("langLabel").textContent = (l === "en") ? "中文" : "EN";
     document.getElementById("langBtn").setAttribute("aria-label", (l === "en") ? "切换到中文" : "Switch to English");
     if (modal.classList.contains("open") && currentLegal) fillModal(currentLegal);
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function(el){
+      var k = el.getAttribute("data-i18n-placeholder");
+      if (d[k] != null) el.setAttribute("placeholder", d[k]);
+    });
+    if (typeof applyUpcomingLang === "function"){ applyUpcomingLang(); if (errorKey) showError(errorKey); }
   }
 
   var nav = document.getElementById("nav"), menuBtn = document.getElementById("menuBtn");
@@ -621,6 +649,95 @@ section{scroll-margin-top:84px}
   document.getElementById("modalClose").addEventListener("click", closeModal);
   modal.addEventListener("click", function(e){ if (e.target === modal) closeModal(); });
   document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeModal(); });
+
+
+  /* ---- Upcoming products: locked vault (PBKDF2-SHA256 + AES-256-GCM, decrypted locally) ---- */
+  var VAULT = {"v":1,"kdf":"PBKDF2-SHA256","iter":200000,"salt":"2UR5esakqEqrnycZNtcQ1A==","iv":"pNqyo61qcKobh+lo","ct":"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"};
+  var unlocked = null; /* decrypted payload kept in memory only */
+  var lockCard = document.getElementById("lockCard");
+  var upcomingGrid = document.getElementById("upcomingGrid");
+  var lockBtn = document.getElementById("lockBtn");
+  var unlockForm = document.getElementById("unlockForm");
+  var lockPw = document.getElementById("lockPw");
+  var unlockBtn = document.getElementById("unlockBtn");
+  var lockError = document.getElementById("lockError");
+  var errorKey = null;
+
+  function b64ToBytes(s){
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function showError(key){
+    errorKey = key;
+    if (!key){ lockError.hidden = true; lockError.textContent = ""; lockPw.removeAttribute("aria-invalid"); return; }
+    lockError.textContent = I18N[lang][key] || "";
+    lockError.hidden = false;
+    lockPw.setAttribute("aria-invalid", "true");
+  }
+  function applyUpcomingLang(){
+    if (!unlocked) return;
+    var d = unlocked.i18n[lang] || {};
+    upcomingGrid.querySelectorAll("[data-i18n]").forEach(function(el){
+      var k = el.getAttribute("data-i18n");
+      if (d[k] != null) el.textContent = d[k];
+    });
+  }
+  function renderUnlocked(){
+    upcomingGrid.textContent = "";
+    unlocked.html.forEach(function(markup){
+      var tpl = document.createElement("template");
+      tpl.innerHTML = markup.trim();
+      upcomingGrid.appendChild(tpl.content.cloneNode(true));
+    });
+    applyUpcomingLang();
+    upcomingGrid.hidden = false;
+    lockCard.hidden = true;
+    lockBtn.hidden = false;
+    lockPw.value = "";
+    showError(null);
+  }
+  function lockUpcoming(){
+    unlocked = null;
+    upcomingGrid.textContent = "";
+    upcomingGrid.hidden = true;
+    lockCard.hidden = false;
+    lockBtn.hidden = true;
+    lockPw.value = "";
+    showError(null);
+  }
+  async function decryptVault(password){
+    var enc = new TextEncoder();
+    var base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+    var key = await crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: b64ToBytes(VAULT.salt), iterations: VAULT.iter, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    var plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(VAULT.iv) }, key, b64ToBytes(VAULT.ct));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  unlockForm.addEventListener("submit", async function(e){
+    e.preventDefault();
+    var pw = lockPw.value;
+    if (!pw){ showError("lock.wrong"); lockPw.focus(); return; }
+    if (!(window.crypto && crypto.subtle)){ showError("lock.unsupported"); return; }
+    unlockBtn.disabled = true;
+    var prev = unlockBtn.textContent;
+    unlockBtn.textContent = I18N[lang]["lock.working"];
+    try {
+      unlocked = await decryptVault(pw);
+      renderUnlocked();
+      lockBtn.focus();
+    } catch (err) {
+      unlocked = null;
+      showError("lock.wrong");
+      lockPw.select();
+    } finally {
+      unlockBtn.disabled = false;
+      unlockBtn.textContent = I18N[lang]["lock.unlock"] || prev;
+    }
+  });
+  lockPw.addEventListener("input", function(){ if (errorKey) showError(null); });
+  lockBtn.addEventListener("click", function(){ lockUpcoming(); lockPw.focus(); });
 
   apply(lang);
 })();
